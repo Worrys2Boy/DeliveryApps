@@ -1,0 +1,104 @@
+[
+  {
+    "id": 7,
+    "customer_name": "jhgjh",
+    "phone": "86876",
+    "address": "GJHG",
+    "comment": "GHFHGF",
+    "total_price": 11212,
+    "status": "new",
+    "created_at": "2026-04-30T14:46:44.755Z",
+    "items": [
+      {
+        "menu_item_id": 12,
+        "quantity": 1,
+        "price": "11212.00"
+      }
+    ]
+  },
+  {
+    "id": 8,
+    "customer_name": "ыпвп",
+    "phone": "345345",
+    "address": "вапвап",
+    "comment": "вапв",
+    "total_price": 520,
+    "status": "new",
+    "created_at": "2026-04-30T15:06:15.227Z",
+    "items": [
+      {
+        "menu_item_id": 2,
+        "quantity": 1,
+        "price": "520.00"
+      }
+    ]
+  },
+  {
+    "id": 9,
+    "customer_name": "ыпвп",
+    "phone": "345345",
+    "address": "вапвап",
+    "comment": "вапв",
+    "total_price": 520,
+    "status": "new",
+    "created_at": "2026-04-30T15:07:36.397Z",
+    "items": [
+      {
+        "menu_item_id": 2,
+        "quantity": 1,
+        "price": "520.00"
+      }
+    ]
+  },
+  {
+    "id": 10,
+    "customer_name": "Антон",
+    "phone": "897234234",
+    "address": "Бирск, ул. Лермонтова",
+    "comment": "5",
+    "total_price": 1160,
+    "status": "new",
+    "created_at": "2026-04-30T15:13:17.924Z",
+    "items": [
+      {
+        "menu_item_id": 3,
+        "quantity": 2,
+        "price": "580.00"
+      }
+    ]
+  },
+  {
+    "id": 11,
+    "customer_name": "Витя",
+    "phone": "213243123",
+    "address": "Бирск, пр. Ленина",
+    "comment": "345345",
+    "total_price": 120,
+    "status": "new",
+    "created_at": "2026-04-30T15:16:45.651Z",
+    "items": [
+      {
+        "menu_item_id": 10,
+        "quantity": 1,
+        "price": "120.00"
+      }
+    ]
+  },
+  {
+    "id": 12,
+    "customer_name": "Алексей",
+    "phone": "+8 (234) 242-34-23",
+    "address": "ываыва",
+    "comment": "ываваы",
+    "total_price": 520,
+    "status": "new",
+    "created_at": "2026-04-30T15:21:04.363Z",
+    "items": [
+      {
+        "menu_item_id": 2,
+        "quantity": 1,
+        "price": "520.00"
+      }
+    ]
+  }
+]

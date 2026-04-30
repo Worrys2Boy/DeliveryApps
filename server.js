@@ -1,0 +1,329 @@
+require('dotenv').config();
+const express = require('express');
+const cors = require('cors');
+const path = require('path');
+const fs = require('fs');
+const multer = require('multer');
+const XLSX = require('xlsx');
+const { getPool, initDatabase } = require('./db');
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+app.use(cors());
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+app.use(express.static(path.join(__dirname, 'public')));
+app.use('/images', express.static(path.join(__dirname, 'public/images')));
+app.use('/data', express.static(path.join(__dirname, 'data')));
+
+const storage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    const dir = path.join(__dirname, 'public/images');
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+    cb(null, dir);
+  },
+  filename: (req, file, cb) => {
+    const unique = Date.now() + '-' + Math.round(Math.random() * 1e9);
+    cb(null, unique + path.extname(file.originalname));
+  }
+});
+const upload = multer({ storage, limits: { fileSize: 5 * 1024 * 1024 } });
+
+// Simple admin auth middleware
+function requireAdmin(req, res, next) {
+  const pwd = req.headers['x-admin-password'] || req.query.password;
+  if (pwd !== process.env.ADMIN_PASSWORD && pwd !== process.env.OWNER_PASSWORD) return res.status(403).json({ error: 'Forbidden' });
+  next();
+}
+
+// In-memory captcha store
+const captchaStore = new Map();
+function generateCaptcha() {
+  const a = Math.floor(Math.random() * 10) + 1;
+  const b = Math.floor(Math.random() * 10) + 1;
+  const token = Math.random().toString(36).substring(2, 15);
+  captchaStore.set(token, { a, b, answer: a + b, createdAt: Date.now() });
+  setTimeout(() => captchaStore.delete(token), 10 * 60 * 1000);
+  return { token, question: `${a} + ${b} = ?` };
+}
+
+function verifyCaptcha(token, answer) {
+  const rec = captchaStore.get(token);
+  if (!rec) return false;
+  const ok = parseInt(answer, 10) === rec.answer;
+  if (ok) captchaStore.delete(token);
+  return ok;
+}
+
+// Predefined address suggestions (demo data, expandable)
+const STREETS = [
+  'ул. Ленина', 'ул. Пушкина', 'ул. Гагарина', 'ул. Советская', 'ул. Мира',
+  'пр. Победы', 'ул. Кирова', 'ул. Энгельса', 'ул. Чехова', 'ул. Толстого',
+  'ул. Достоевского', 'ул. Горького', 'ул. Маяковского', 'ул. Лермонтова',
+  'ул. Некрасова', 'ул. Баумана', 'ул. Тверская', 'ул. Арбат', 'ул. Садовая',
+  'ул. Парковая', 'ул. Школьная', 'ул. Новая', 'ул. Центральная', 'ул. Заречная',
+  'ул. Полевая', 'ул. Лесная', 'ул. Речная', 'ул. Горная', 'ул. Вокзальная',
+  'ул. Солнечная', 'ул. Цветочная', 'ул. Ягодная', 'ул. Вишневая', 'ул. Яблоневая',
+  'пр. Мира', 'пр. Ленина', 'пр. Победы', 'ш. Энтузиастов', 'ш. Варшавское',
+  'наб. Реки Москвы', 'наб. Реки Фонтанки', 'пер. Арbatский', 'пер. Гнездниковский',
+  'б-р Тверской', 'пл. Красная', 'пл. Революции', 'пл. Свободы', 'пл. Победы',
+  'ул. Красная', 'ул. Октябрьская', 'ул. 1 Мая', 'ул. Пролетарская', 'ул. Трудовая',
+  'ул. Фабричная', 'ул. Заводская', 'ул. Промышленная', 'ул. Строительная',
+  'ул. Комсомольская', 'ул. Спортивная', 'ул. Юбилейная', 'ул. Северная',
+  'ул. Южная', 'ул. Западная', 'ул. Восточная', 'ул. Нагорная', 'ул. Степная',
+  'ул. Тихая', 'ул. Широкая', 'ул. Узкая', 'ул. Короткая', 'ул. Длинная',
+  'ул. Высокая', 'ул. Низкая', 'ул. Малая', 'ул. Большая', 'ул. Кольцевая',
+  'ул. Космонавтов', 'ул. Пилотов', 'ул. Морская', 'ул. Береговая',
+  'ул. Набережная', 'ул. Дачная', 'ул. Садовая-Триумфальная', 'ул. Петровка',
+  'ул. Мясницкая', 'ул. Покровка', 'ул. Маросейка', 'ул. Солянка',
+  'ул. Ордынка', 'ул. Пречистенка', 'ул. Остоженка', 'ул. Никитская',
+  'ул. Бронная', 'ул. Таганская', 'ул. Китай-город', 'ул. Басманная',
+  'ул. Сретенка', 'ул. Рождественка', 'ул. Кузнецкий мост'
+];
+
+const CITIES = ['Бирск'];
+
+// API Routes
+
+// Captcha
+app.get('/api/captcha', (req, res) => {
+  res.json(generateCaptcha());
+});
+
+// Address suggestions
+app.post('/api/address-suggest', (req, res) => {
+  const { query } = req.body;
+  if (!query || query.length < 2) return res.json([]);
+  const q = query.toLowerCase();
+  const suggestions = [];
+  for (const city of CITIES) {
+    for (const street of STREETS) {
+      const addr = `${city}, ${street}`;
+      if (addr.toLowerCase().includes(q)) suggestions.push(addr);
+    }
+  }
+  res.json(suggestions.slice(0, 8));
+});
+
+// Categories
+app.get('/api/categories', async (req, res) => {
+  const pool = await getPool();
+  const [rows] = await pool.execute('SELECT * FROM categories ORDER BY sort_order');
+  res.json(rows);
+});
+
+// Menu (active items with categories)
+app.get('/api/menu', async (req, res) => {
+  const pool = await getPool();
+  const [rows] = await pool.execute(`
+    SELECT m.*, c.name as category_name
+    FROM menu_items m
+    JOIN categories c ON m.category_id = c.id
+    WHERE m.is_active = 1
+    ORDER BY c.sort_order, m.id
+  `);
+  res.json(rows);
+});
+
+// All menu (for owner admin)
+app.get('/api/menu/all', requireAdmin, async (req, res) => {
+  const pool = await getPool();
+  const [rows] = await pool.execute(`
+    SELECT m.*, c.name as category_name
+    FROM menu_items m
+    JOIN categories c ON m.category_id = c.id
+    ORDER BY c.sort_order, m.id
+  `);
+  res.json(rows);
+});
+
+// Create menu item
+app.post('/api/menu', requireAdmin, upload.single('image'), async (req, res) => {
+  const { category_id, name, description, price } = req.body;
+  const image_url = req.file ? `/images/${req.file.filename}` : (req.body.image_url || '');
+  const pool = await getPool();
+  const [result] = await pool.execute(
+    'INSERT INTO menu_items (category_id, name, description, price, image_url) VALUES (?, ?, ?, ?, ?)',
+    [category_id, name, description || '', price, image_url]
+  );
+  res.json({ id: result.insertId });
+});
+
+// Update menu item
+app.put('/api/menu/:id', requireAdmin, upload.single('image'), async (req, res) => {
+  const { category_id, name, description, price, is_active } = req.body;
+  const pool = await getPool();
+  const [existing] = await pool.execute('SELECT image_url FROM menu_items WHERE id = ?', [req.params.id]);
+  let image_url = existing[0]?.image_url || '';
+  if (req.file) image_url = `/images/${req.file.filename}`;
+  else if (req.body.image_url) image_url = req.body.image_url;
+
+  await pool.execute(
+    'UPDATE menu_items SET category_id = ?, name = ?, description = ?, price = ?, image_url = ?, is_active = ? WHERE id = ?',
+    [category_id, name, description || '', price, image_url, is_active !== undefined ? parseInt(is_active, 10) : 1, req.params.id]
+  );
+  res.json({ success: true });
+});
+
+// Delete menu item
+app.delete('/api/menu/:id', requireAdmin, async (req, res) => {
+  const pool = await getPool();
+  await pool.execute('DELETE FROM menu_items WHERE id = ?', [req.params.id]);
+  res.json({ success: true });
+});
+
+// Create order
+app.post('/api/orders', async (req, res) => {
+  const { customer_name, phone, address, comment, items, captcha_token, captcha_answer } = req.body;
+  if (!verifyCaptcha(captcha_token, captcha_answer)) {
+    return res.status(400).json({ error: 'Неверная капча' });
+  }
+  if (!items || items.length === 0) return res.status(400).json({ error: 'Корзина пуста' });
+
+  const pool = await getPool();
+  const total = items.reduce((s, i) => s + i.price * i.quantity, 0);
+
+  const [orderRes] = await pool.execute(
+    'INSERT INTO orders (customer_name, phone, address, comment, total_price) VALUES (?, ?, ?, ?, ?)',
+    [customer_name, phone, address, comment || '', total]
+  );
+  const orderId = orderRes.insertId;
+
+  for (const it of items) {
+    await pool.execute(
+      'INSERT INTO order_items (order_id, menu_item_id, quantity, price) VALUES (?, ?, ?, ?)',
+      [orderId, it.menu_item_id, it.quantity, it.price]
+    );
+  }
+
+  // Save to JSON file
+  const orderData = {
+    id: orderId,
+    customer_name,
+    phone,
+    address,
+    comment: comment || '',
+    total_price: total,
+    status: 'new',
+    created_at: new Date().toISOString(),
+    items
+  };
+  const jsonPath = path.join(__dirname, 'data', 'orders.json');
+  const dir = path.dirname(jsonPath);
+  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+  let allOrders = [];
+  if (fs.existsSync(jsonPath)) {
+    try { allOrders = JSON.parse(fs.readFileSync(jsonPath, 'utf8')); } catch (e) { allOrders = []; }
+  }
+  allOrders.push(orderData);
+  fs.writeFileSync(jsonPath, JSON.stringify(allOrders, null, 2), 'utf8');
+
+  res.json({ id: orderId, total });
+});
+
+// Get orders (admin)
+app.get('/api/orders', requireAdmin, async (req, res) => {
+  const pool = await getPool();
+  const [orders] = await pool.execute('SELECT * FROM orders ORDER BY created_at DESC');
+  const [items] = await pool.execute(`
+    SELECT oi.*, m.name as item_name
+    FROM order_items oi
+    JOIN menu_items m ON oi.menu_item_id = m.id
+  `);
+  const enriched = orders.map(o => ({
+    ...o,
+    items: items.filter(i => i.order_id === o.id)
+  }));
+  res.json(enriched);
+});
+
+// Update order status
+app.put('/api/orders/:id/status', requireAdmin, async (req, res) => {
+  const { status } = req.body;
+  const pool = await getPool();
+  await pool.execute('UPDATE orders SET status = ? WHERE id = ?', [status, req.params.id]);
+  res.json({ success: true });
+});
+
+// Delete order
+app.delete('/api/orders/:id', requireAdmin, async (req, res) => {
+  const pool = await getPool();
+  await pool.execute('DELETE FROM order_items WHERE order_id = ?', [req.params.id]);
+  await pool.execute('DELETE FROM orders WHERE id = ?', [req.params.id]);
+  res.json({ success: true });
+});
+
+// Export orders to Excel
+app.get('/api/orders/export/excel', requireAdmin, async (req, res) => {
+  const pool = await getPool();
+  const [orders] = await pool.execute('SELECT * FROM orders ORDER BY created_at DESC');
+  const [items] = await pool.execute(`
+    SELECT oi.*, m.name as item_name
+    FROM order_items oi
+    JOIN menu_items m ON oi.menu_item_id = m.id
+  `);
+
+  const wsData = [
+    ['ID', 'Имя', 'Телефон', 'Адрес', 'Комментарий', 'Сумма', 'Статус', 'Дата', 'Позиции']
+  ];
+  for (const o of orders) {
+    const orderItems = items.filter(i => i.order_id === o.id).map(i => `${i.item_name} x${i.quantity}`).join(', ');
+    const statusMap = { new: 'Новый', accepted: 'Принят', ready: 'Готов', cancelled: 'Отменен', fake: 'Ложный' };
+    wsData.push([
+      o.id, o.customer_name, o.phone, o.address, o.comment || '', o.total_price,
+      statusMap[o.status] || o.status, o.created_at, orderItems
+    ]);
+  }
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet(wsData);
+  XLSX.utils.book_append_sheet(wb, ws, 'Orders');
+  const buf = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
+  res.setHeader('Content-Disposition', 'attachment; filename="orders.xlsx"');
+  res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  res.send(buf);
+});
+
+// Export orders to JSON
+app.get('/api/orders/export/json', requireAdmin, async (req, res) => {
+  const pool = await getPool();
+  const [orders] = await pool.execute('SELECT * FROM orders ORDER BY created_at DESC');
+  const [items] = await pool.execute(`
+    SELECT oi.*, m.name as item_name
+    FROM order_items oi
+    JOIN menu_items m ON oi.menu_item_id = m.id
+  `);
+  const enriched = orders.map(o => ({ ...o, items: items.filter(i => i.order_id === o.id) }));
+  res.setHeader('Content-Disposition', 'attachment; filename="orders.json"');
+  res.setHeader('Content-Type', 'application/json');
+  res.send(JSON.stringify(enriched, null, 2));
+});
+
+// Dashboard stats
+app.get('/api/stats', requireAdmin, async (req, res) => {
+  const pool = await getPool();
+  const [[total]] = await pool.execute('SELECT COUNT(*) as c FROM orders');
+  const [[today]] = await pool.execute('SELECT COUNT(*) as c FROM orders WHERE DATE(created_at) = CURDATE()');
+  const [[revenue]] = await pool.execute('SELECT COALESCE(SUM(total_price),0) as s FROM orders WHERE status IN ("accepted","ready")');
+  const [[revenueToday]] = await pool.execute('SELECT COALESCE(SUM(total_price),0) as s FROM orders WHERE status IN ("accepted","ready") AND DATE(created_at) = CURDATE()');
+  res.json({
+    totalOrders: total.c,
+    todayOrders: today.c,
+    revenue: revenue.s,
+    revenueToday: revenueToday.s
+  });
+});
+
+// Fallback to index.html
+app.get('*', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
+
+async function start() {
+  await initDatabase();
+  app.listen(PORT, () => {
+    console.log(`Server running on http://localhost:${PORT}`);
+  });
+}
+
+start().catch(console.error);

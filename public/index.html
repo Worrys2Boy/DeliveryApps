@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Суши & Пицца — Доставка еды</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <header class="header">
+    <div class="page-inner header-inner">
+      <div class="logo">🍕 Суши<span>&</span>Пицца</div>
+      <div class="header-links">
+        <a href="#menu">Меню</a>
+        <a href="/admin.html">Админ</a>
+        <a href="/owner.html">Владелец</a>
+        <button class="cart-btn" onclick="toggleCart()">
+          🛒 Корзина <span class="cart-count" id="cartCount">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="carousel" id="heroCarousel">
+    <div class="carousel-track" id="carouselTrack">
+      <div class="carousel-slide" style="background-image:url('https://images.unsplash.com/photo-1513104890138-7c749659a591?w=1200')">
+        <div class="carousel-content">
+          <h2>Свежайшая пицца</h2>
+          <p>Бесплатная доставка при заказе от 1000 ₽</p>
+        </div>
+      </div>
+      <div class="carousel-slide" style="background-image:url('https://images.unsplash.com/photo-1579871494447-9811cf80d66c?w=1200')">
+        <div class="carousel-content">
+          <h2>Сеты со скидкой 20%</h2>
+          <p>Только до конца недели — успейте заказать!</p>
+        </div>
+      </div>
+      <div class="carousel-slide" style="background-image:url('https://images.unsplash.com/photo-1559410545-0bdcd187e0a6?w=1200')">
+        <div class="carousel-content">
+          <h2>Новые роллы</h2>
+          <p>Попробуйте нашу фирменную линейку острых роллов</p>
+        </div>
+      </div>
+    </div>
+    <button class="carousel-btn prev" onclick="moveCarousel(-1)">‹</button>
+    <button class="carousel-btn next" onclick="moveCarousel(1)">›</button>
+    <div class="carousel-dots" id="carouselDots"></div>
+  </div>
+
+  <div class="categories" id="categoriesBar">
+    <button class="cat-btn active" data-id="all">Все</button>
+  </div>
+
+  <div class="container" id="menu">
+    <h2 class="section-title">Наше меню</h2>
+    <div class="menu-grid" id="menuGrid"></div>
+  </div>
+
+  <div class="cart-overlay" id="cartOverlay" onclick="toggleCart()"></div>
+  <div class="cart-panel" id="cartPanel">
+    <div class="cart-header">
+      <h2>Ваш заказ</h2>
+      <button class="close-cart" onclick="toggleCart()">×</button>
+    </div>
+    <div class="cart-body" id="cartBody">
+      <div class="cart-empty">Корзина пуста</div>
+    </div>
+    <div class="cart-footer" id="cartFooter" style="display:none">
+      <div class="cart-total">
+        <span>Итого:</span>
+        <span id="cartTotal">0 ₽</span>
+      </div>
+      <button class="checkout-btn" onclick="openOrderModal()">Оформить заказ</button>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="orderModal">
+    <div class="modal">
+      <h2>Оформление заказа</h2>
+      <div class="form-group">
+        <label>Имя</label>
+        <input type="text" id="orderName" placeholder="Ваше имя" />
+      </div>
+      <div class="form-group">
+        <label>Телефон</label>
+        <input type="tel" id="orderPhone" placeholder="+7 (999) 000-00-00" maxlength="20" />
+      </div>
+      <div class="form-group" style="position:relative">
+        <label>Адрес доставки</label>
+        <input type="text" id="orderAddress" placeholder="Город, улица, дом" autocomplete="off" />
+        <div class="suggest-box" id="addressSuggest" style="display:none"></div>
+      </div>
+      <div class="form-group">
+        <label>Комментарий</label>
+        <textarea id="orderComment" rows="2" placeholder="Подъезд, этаж, код домофона..."></textarea>
+      </div>
+      <div class="form-group">
+        <label>Проверка на робота</label>
+        <div class="captcha-box">
+          <span id="captchaQuestion">...</span>
+          <button onclick="refreshCaptcha()">Обновить</button>
+        </div>
+        <input type="number" id="captchaAnswer" placeholder="Введите ответ" />
+        <input type="hidden" id="captchaToken" />
+      </div>
+      <button class="submit-btn" id="submitOrderBtn" onclick="submitOrder()">Подтвердить заказ</button>
+      <button class="submit-btn" style="background:#e5e7eb;color:#374151;margin-top:10px" onclick="closeOrderModal()">Отмена</button>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="successModal">
+    <div class="modal" style="text-align:center">
+      <h2>✅ Заказ принят!</h2>
+      <p>Спасибо за заказ. Мы свяжемся с вами для подтверждения.</p>
+      <button class="submit-btn" style="margin-top:16px" onclick="closeSuccessModal()">Отлично</button>
+    </div>
+  </div>
+
+  <footer class="footer">
+    © 2025 Суши & Пицца — Доставка еды
+  </footer>
+
+  <script src="/js/main.js"></script>
+</body>
+</html>

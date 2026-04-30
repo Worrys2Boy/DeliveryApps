@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Админ панель — Меню</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div class="login-overlay" id="loginOverlay">
+    <div class="login-box">
+      <h2>🔐 Вход в панель владельца</h2>
+      <input type="password" id="loginPassword" placeholder="Пароль" onkeydown="if(event.key==='Enter')doLogin()" />
+      <button onclick="doLogin()">Войти</button>
+    </div>
+  </div>
+
+  <header class="admin-header">
+    <div class="logo">🍽 Панель владельца — Меню</div>
+    <div>
+      <a href="/">На сайт</a>
+      <a href="/admin.html">Заказы</a>
+      <a href="#" onclick="logout()">Выход</a>
+    </div>
+  </header>
+
+  <div class="admin-container">
+    <div class="menu-form" id="menuForm">
+      <h3 id="formTitle">Добавить блюдо</h3>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Название</label>
+          <input type="text" id="dishName" placeholder="Название блюда" />
+        </div>
+        <div class="form-group">
+          <label>Категория</label>
+          <select id="dishCategory"></select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Описание</label>
+        <input type="text" id="dishDesc" placeholder="Состав, особенности..." />
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Цена (₽)</label>
+          <input type="number" id="dishPrice" placeholder="0" />
+        </div>
+        <div class="form-group">
+          <label>Фото (URL или файл)</label>
+          <input type="file" id="dishImageFile" accept="image/*" />
+          <input type="text" id="dishImageUrl" placeholder="https://..." style="margin-top:6px" />
+        </div>
+      </div>
+      <div class="form-group" style="display:flex;gap:10px;align-items:center">
+        <label><input type="checkbox" id="dishActive" checked /> Активно</label>
+      </div>
+      <input type="hidden" id="dishId" />
+      <div style="display:flex;gap:10px">
+        <button class="submit-btn" onclick="saveDish()">💾 Сохранить</button>
+        <button class="submit-btn" style="background:#e5e7eb;color:#374151" onclick="resetForm()">Отмена</button>
+      </div>
+    </div>
+
+    <h2 class="section-title">Список блюд</h2>
+    <div class="orders-table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Фото</th>
+            <th>Название</th>
+            <th>Категория</th>
+            <th>Описание</th>
+            <th>Цена</th>
+            <th>Статус</th>
+            <th>Действия</th>
+          </tr>
+        </thead>
+        <tbody id="menuTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script src="/js/owner.js"></script>
+</body>
+</html>
