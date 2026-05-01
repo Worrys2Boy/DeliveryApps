@@ -72,6 +72,11 @@ async function loadCategories() {
       btn.onclick = () => filterCategory(c.id, btn);
       bar.appendChild(btn);
     });
+    // Добавить обработчик для кнопки "Все"
+    const allBtn = document.querySelector('.cat-btn[data-id="all"]');
+    if (allBtn) {
+      allBtn.onclick = () => filterCategory('all', allBtn);
+    }
   } catch (e) { console.error(e); }
 }
 
