@@ -516,11 +516,6 @@ body {
 }
 
 /* ===== Profile ===== */
-.orders-list {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
 .order-card {
   background: var(--card);
   border-radius: var(--radius);
@@ -607,8 +602,24 @@ body {
 .orders-list-wrap { display: block; }
 .orders-list {
   display: grid;
-  grid-template-columns: 1fr;
   gap: 16px;
+}
+.orders-list.admin-orders-list {
+  grid-template-columns: repeat(3, 1fr);
+}
+@media (max-width: 1024px) {
+  .orders-list.admin-orders-list {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 768px) {
+  .orders-list.admin-orders-list {
+    grid-template-columns: 1fr;
+  }
+}
+.orders-list.user-orders-list {
+  display: flex;
+  flex-direction: column;
 }
 .order-card {
   background: var(--card);

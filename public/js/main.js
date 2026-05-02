@@ -404,9 +404,11 @@ function renderUserOrders(orders) {
   if (orders.length === 0) {
     document.getElementById('profileContent').innerHTML = '<p>У вас нет заказов</p>';
     return;
+  
   }
+  
   const html = `
-    <div class="orders-list">
+    <div class="orders-list user-orders-list">
       ${orders.map(o => `
         <div class="order-card">
           <div class="order-header">
@@ -430,7 +432,6 @@ function renderUserOrders(orders) {
         </div>
       `).join('')}
     </div>
-    <button onclick="logoutUser()">Выйти</button>
   `;
   document.getElementById('profileContent').innerHTML = html;
 }
