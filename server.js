@@ -271,6 +271,7 @@ app.post('/api/orders', async (req, res) => {
   const { customer_name, phone, address, comment, items, captcha_token, captcha_answer } = req.body;
   const userId = req.headers['x-user-id'] || null; // Optional user id
   const normalizedPhone = normalizePhone(phone);
+  
   if (!verifyCaptcha(captcha_token, captcha_answer)) {
     return res.status(400).json({ error: 'Неверная капча' });
   }

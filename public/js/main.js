@@ -117,8 +117,11 @@ function renderMenu(catId) {
         <h3>${item.name}</h3>
         <p class="desc">${item.description || ''}</p>
         <div class="menu-card-footer">
-          <span class="price">${item.price} ₽</span>
-          <div class="add-controls">
+          <button class="add-button" id="add-btn-${item.id}" onclick="onAddButtonClick(${item.id})" aria-label="В корзину" style="display:${qty > 0 ? 'none' : 'inline-flex'}">
+            <span class="add-btn-icon"></span>
+            <span class="add-btn-price">${item.price} ₽</span>
+          </button>
+          <div class="add-controls" id="controls-${item.id}" style="display:${qty > 0 ? 'flex' : 'none'}">
             <button class="qty-btn" onclick="changeQty(${item.id}, -1)">−</button>
             <span class="qty-value" id="qty-${item.id}">${qty}</span>
             <button class="qty-btn" onclick="changeQty(${item.id}, 1)">+</button>
@@ -136,6 +139,16 @@ function filterCategory(catId, btn) {
   renderMenu(catId);
 }
 
+function toggleControls(id) {
+  const controls = document.getElementById(`controls-${id}`);
+  const price = document.getElementById(`price-${id}`);
+  const showControls = controls.style.display === 'none' || controls.style.display === '';
+  controls.style.display = showControls ? 'flex' : 'none';
+  if (price) {
+    price.style.display = showControls ? 'none' : 'inline-flex';
+  }
+}
+
 /* ===== Cart ===== */
 function changeQty(id, delta) {
   const item = menuItems.find(m => m.id === id);
@@ -148,19 +161,40 @@ function changeQty(id, delta) {
     cart.push({ id, name: item.name, price: item.price, image_url: item.image_url, quantity: 1 });
   }
   updateCartUI();
-  const el = document.getElementById(`qty-${id}`);
-  if (el) {
-    const found = cart.find(c => c.id === id);
-    el.textContent = found ? found.quantity : 0;
+  refreshMenuCard(id);
+}
+
+function onAddButtonClick(id) {
+  changeQty(id, 1);
+}
+
+function refreshMenuCard(id) {
+  const qtyEl = document.getElementById(`qty-${id}`);
+  const addBtn = document.getElementById(`add-btn-${id}`);
+  const controlsEl = document.getElementById(`controls-${id}`);
+  const found = cart.find(c => c.id === id);
+
+  if (qtyEl) {
+    qtyEl.textContent = found ? found.quantity : 0;
+  }
+  if (!addBtn || !controlsEl) return;
+
+  if (found) {
+    addBtn.style.display = 'none';
+    controlsEl.style.display = 'flex';
+  } else {
+    addBtn.style.display = 'inline-flex';
+    controlsEl.style.display = 'none';
   }
 }
 
 function updateCartUI() {
   const count = cart.reduce((s, c) => s + c.quantity, 0);
+  const total = cart.reduce((s, c) => s + c.price * c.quantity, 0);
   document.getElementById('cartCount').textContent = count;
-  const mobileCount = document.getElementById('cartCountMobile');
-  if (mobileCount) {
-    mobileCount.textContent = count;
+  const mobileBtn = document.querySelector('.cart-btn-mobile');
+  if (mobileBtn) {
+    mobileBtn.innerHTML = `🛒 ${total} ₽ <span class="cart-count-mobile" id="cartCountMobile">${count}</span>`;
   }
   const body = document.getElementById('cartBody');
   const footer = document.getElementById('cartFooter');
@@ -185,7 +219,6 @@ function updateCartUI() {
       <button class="remove-item" onclick="removeCartItem(${c.id})">🗑</button>
     </div>
   `).join('');
-  const total = cart.reduce((s, c) => s + c.price * c.quantity, 0);
   document.getElementById('cartTotal').textContent = total + ' ₽';
 }
 
@@ -196,14 +229,12 @@ function changeCartQty(id, delta) {
     if (item.quantity <= 0) cart = cart.filter(c => c.id !== id);
   }
   updateCartUI();
-  const el = document.getElementById(`qty-${id}`);
-  if (el) el.textContent = cart.find(c => c.id === id)?.quantity || 0;
+  refreshMenuCard(id);
 }
 function removeCartItem(id) {
   cart = cart.filter(c => c.id !== id);
   updateCartUI();
-  const el = document.getElementById(`qty-${id}`);
-  if (el) el.textContent = 0;
+  refreshMenuCard(id);
 }
 
 function toggleCart() {
