@@ -25,6 +25,15 @@
   </header>
 
   <div class="admin-container">
+    <div class="category-form-compact">
+      <h3>➕ Новая категория</h3>
+      <div class="form-row-compact">
+        <input type="text" id="catName" placeholder="Название" />
+        <input type="number" id="catSort" placeholder="Порядок" />
+        <button class="submit-btn-compact" onclick="saveCategory()">Добавить</button>
+      </div>
+    </div>
+
     <div class="menu-form" id="menuForm">
       <h3 id="formTitle">Добавить блюдо</h3>
       <div class="form-row">

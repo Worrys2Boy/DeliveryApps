@@ -50,6 +50,25 @@ async function loadDishes() {
   } catch (e) { console.error(e); }
 }
 
+async function saveCategory() {
+  const name = document.getElementById('catName').value.trim();
+  const sort_order = document.getElementById('catSort').value || 0;
+
+  if (!name) return alert('Введите название категории');
+
+  try {
+    await fetch(`${API}/api/categories`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-admin-password': localStorage.getItem('owner_password') },
+      body: JSON.stringify({ name, sort_order })
+    });
+    document.getElementById('catName').value = '';
+    document.getElementById('catSort').value = '';
+    await loadCategories();
+    await loadDishes();
+  } catch (e) { alert('Ошибка добавления категории'); }
+}
+
 function renderDishes() {
   const tbody = document.getElementById('menuTable');
   if (allDishes.length === 0) {

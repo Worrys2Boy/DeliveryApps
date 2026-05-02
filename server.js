@@ -7,6 +7,12 @@ const multer = require('multer');
 const XLSX = require('xlsx');
 const { getPool, initDatabase } = require('./db');
 
+function normalizePhone(phone) {
+  if (!phone) return null;
+  const digits = String(phone).replace(/\D/g, '');
+  return digits || null;
+}
+
 const app = express();
 const PORT = process.env.PORT || 3000;
 
@@ -106,11 +112,98 @@ app.post('/api/address-suggest', (req, res) => {
   res.json(suggestions.slice(0, 8));
 });
 
+// Register user
+app.post('/api/register', async (req, res) => {
+  const { email, phone, password, confirmPassword } = req.body;
+  const normalizedPhone = normalizePhone(phone);
+  if (!email && !normalizedPhone) return res.status(400).json({ error: 'Укажите email или телефон' });
+  if (!password || password !== confirmPassword) return res.status(400).json({ error: 'Пароли не совпадают' });
+  if (password.length < 6) return res.status(400).json({ error: 'Пароль должен быть не менее 6 символов' });
+
+  try {
+    const pool = await getPool();
+    const [result] = await pool.execute(
+      'INSERT INTO users (email, phone, password) VALUES (?, ?, ?)',
+      [email || null, normalizedPhone, password]
+    );
+    res.json({ id: result.insertId, message: 'Регистрация успешна' });
+  } catch (e) {
+    if (e.code === 'ER_DUP_ENTRY') {
+      res.status(400).json({ error: 'Пользователь с таким email или телефоном уже существует' });
+    } else {
+      res.status(500).json({ error: 'Ошибка сервера' });
+    }
+  }
+});
+
+// Login user
+app.post('/api/login', async (req, res) => {
+  const { login, password } = req.body; // login can be email or phone
+  if (!login || !password) return res.status(400).json({ error: 'Укажите логин и пароль' });
+  const normalizedLoginPhone = normalizePhone(login);
+  const isEmail = login.includes('@');
+
+  try {
+    const pool = await getPool();
+    let rows;
+    if (isEmail) {
+      [rows] = await pool.execute('SELECT * FROM users WHERE email = ?', [login]);
+    } else {
+      [rows] = await pool.execute('SELECT * FROM users WHERE phone = ?', [normalizedLoginPhone]);
+    }
+    if (rows.length === 0) return res.status(401).json({ error: 'Неверный логин или пароль' });
+
+    const user = rows[0];
+    if (password !== user.password) return res.status(401).json({ error: 'Неверный логин или пароль' });
+
+    // Simple session token (in production use JWT)
+    const token = Math.random().toString(36).substring(2, 15);
+    res.json({ token, user: { id: user.id, email: user.email, phone: user.phone } });
+  } catch (e) {
+    res.status(500).json({ error: 'Ошибка сервера' });
+  }
+});
+
+// Get user orders
+app.get('/api/user/orders', async (req, res) => {
+  const userId = req.headers['x-user-id'];
+  if (!userId) return res.status(401).json({ error: 'Не авторизован' });
+
+  try {
+    const pool = await getPool();
+    const [orders] = await pool.execute('SELECT * FROM orders WHERE user_id = ? ORDER BY created_at DESC', [userId]);
+    const [items] = await pool.execute(`
+      SELECT oi.*, m.name as item_name
+      FROM order_items oi
+      JOIN menu_items m ON oi.menu_item_id = m.id
+    `);
+    const enriched = orders.map(o => ({
+      ...o,
+      items: items.filter(i => i.order_id === o.id)
+    }));
+    res.json(enriched);
+  } catch (e) {
+    res.status(500).json({ error: 'Ошибка сервера' });
+  }
+});
+
 // Categories
 app.get('/api/categories', async (req, res) => {
   const pool = await getPool();
   const [rows] = await pool.execute('SELECT * FROM categories ORDER BY sort_order');
   res.json(rows);
+});
+
+// Create category
+app.post('/api/categories', requireAdmin, async (req, res) => {
+  const { name, sort_order } = req.body;
+  if (!name) return res.status(400).json({ error: 'Название категории обязательно' });
+  const pool = await getPool();
+  const [result] = await pool.execute(
+    'INSERT INTO categories (name, sort_order) VALUES (?, ?)',
+    [name, sort_order || 0]
+  );
+  res.json({ id: result.insertId });
 });
 
 // Menu (active items with categories)
@@ -176,6 +269,8 @@ app.delete('/api/menu/:id', requireAdmin, async (req, res) => {
 // Create order
 app.post('/api/orders', async (req, res) => {
   const { customer_name, phone, address, comment, items, captcha_token, captcha_answer } = req.body;
+  const userId = req.headers['x-user-id'] || null; // Optional user id
+  const normalizedPhone = normalizePhone(phone);
   if (!verifyCaptcha(captcha_token, captcha_answer)) {
     return res.status(400).json({ error: 'Неверная капча' });
   }
@@ -185,8 +280,8 @@ app.post('/api/orders', async (req, res) => {
   const total = items.reduce((s, i) => s + i.price * i.quantity, 0);
 
   const [orderRes] = await pool.execute(
-    'INSERT INTO orders (customer_name, phone, address, comment, total_price) VALUES (?, ?, ?, ?, ?)',
-    [customer_name, phone, address, comment || '', total]
+    'INSERT INTO orders (user_id, customer_name, phone, address, comment, total_price) VALUES (?, ?, ?, ?, ?, ?)',
+    [userId, customer_name, normalizedPhone, address, comment || '', total]
   );
   const orderId = orderRes.insertId;
 
@@ -201,7 +296,7 @@ app.post('/api/orders', async (req, res) => {
   const orderData = {
     id: orderId,
     customer_name,
-    phone,
+    phone: normalizedPhone,
     address,
     comment: comment || '',
     total_price: total,

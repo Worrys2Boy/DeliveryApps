@@ -124,6 +124,7 @@ function renderOrders() {
           <div class="order-card-row"><span>Клиент</span><strong>${o.customer_name}</strong></div>
           <div class="order-card-row"><span>Телефон</span><strong>${o.phone}</strong></div>
           <div class="order-card-row"><span>Адрес</span><strong>${o.address}</strong></div>
+          <div class="order-card-row"><span>Комментарий</span><strong>${o.comment || '-'}</strong></div>
           <div class="order-card-row"><span>Сумма</span><strong>${o.total_price} ₽</strong></div>
           <div class="order-card-items" title="${itemsText}"><strong>Позиции:</strong> ${itemsText || '-'}</div>
         </div>

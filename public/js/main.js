@@ -3,6 +3,7 @@ let menuItems = [];
 let categories = [];
 let cart = [];
 let carouselIndex = 0;
+let currentUser = null;
 const API = '';
 
 /* ===== Init ===== */
@@ -12,25 +13,36 @@ document.addEventListener('DOMContentLoaded', async () => {
   await loadMenu();
   initAddressSuggest();
   refreshCaptcha();
-  // Валидация телефона
-  document.getElementById('orderPhone').addEventListener('input', (e) => {
-    let val = e.target.value.replace(/\D/g, ''); // Оставляем только цифры
-    if (val.length > 11) val = val.slice(0, 11); // Ограничиваем не более 11 цифр
-    // Форматируем как +7 (999) 000-00-00
-    if (val.length === 0) {
-      e.target.value = '';
-    } else if (val.length <= 1) {
+  // Валидация телефона: только цифры, максимум 11 цифр
+  const phoneInput = document.getElementById('orderPhone');
+  if (phoneInput) {
+    phoneInput.addEventListener('input', (e) => {
+      let val = e.target.value.replace(/\D/g, ''); // Только цифры
+      if (val.length > 11) val = val.slice(0, 11);
       e.target.value = val;
-    } else if (val.length <= 3) {
-      e.target.value = '+' + val;
-    } else if (val.length <= 6) {
-      e.target.value = '+' + val.slice(0, 1) + ' (' + val.slice(1) + ')';
-    } else if (val.length <= 9) {
-      e.target.value = '+' + val.slice(0, 1) + ' (' + val.slice(1, 4) + ') ' + val.slice(4);
-    } else {
-      e.target.value = '+' + val.slice(0, 1) + ' (' + val.slice(1, 4) + ') ' + val.slice(4, 7) + '-' + val.slice(7, 9) + '-' + val.slice(9, 11);
-    }
-  });
+    });
+    
+    phoneInput.addEventListener('keypress', (e) => {
+      if (!/[0-9]/.test(e.key)) {
+        e.preventDefault();
+      }
+    });
+  }
+
+  const regPhoneInput = document.getElementById('regPhone');
+  if (regPhoneInput) {
+    regPhoneInput.addEventListener('input', (e) => {
+      let val = e.target.value.replace(/\D/g, '');
+      if (val.length > 11) val = val.slice(0, 11);
+      e.target.value = val;
+    });
+
+    regPhoneInput.addEventListener('keypress', (e) => {
+      if (!/[0-9]/.test(e.key)) {
+        e.preventDefault();
+      }
+    });
+  }
 });
 
 /* ===== Carousel ===== */
@@ -146,6 +158,10 @@ function changeQty(id, delta) {
 function updateCartUI() {
   const count = cart.reduce((s, c) => s + c.quantity, 0);
   document.getElementById('cartCount').textContent = count;
+  const mobileCount = document.getElementById('cartCountMobile');
+  if (mobileCount) {
+    mobileCount.textContent = count;
+  }
   const body = document.getElementById('cartBody');
   const footer = document.getElementById('cartFooter');
   if (cart.length === 0) {
@@ -191,12 +207,22 @@ function removeCartItem(id) {
 }
 
 function toggleCart() {
+  if (!currentUser) {
+    openAuthModal();
+    switchAuthTab('register');
+    return;
+  }
   document.getElementById('cartOverlay').classList.toggle('open');
   document.getElementById('cartPanel').classList.toggle('open');
 }
 
 /* ===== Order Modal ===== */
 function openOrderModal() {
+  if (!currentUser) {
+    openAuthModal();
+    switchAuthTab('register');
+    return;
+  }
   if (cart.length === 0) return alert('Корзина пуста');
   document.getElementById('orderModal').classList.add('open');
 }
@@ -247,8 +273,202 @@ async function refreshCaptcha() {
   } catch (e) { console.error(e); }
 }
 
+/* ===== Auth ===== */
+function handleAuthClick() {
+  if (currentUser) {
+    openProfileModal();
+  } else {
+    openAuthModal();
+  }
+}
+
+function openAuthModal() {
+  document.getElementById('authModal').classList.add('open');
+}
+
+function closeAuthModal() {
+  document.getElementById('authModal').classList.remove('open');
+}
+
+function switchAuthTab(tab) {
+  document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
+  document.querySelector(`[onclick="switchAuthTab('${tab}')"]`).classList.add('active');
+  document.getElementById('loginForm').style.display = tab === 'login' ? 'block' : 'none';
+  document.getElementById('registerForm').style.display = tab === 'register' ? 'block' : 'none';
+}
+
+async function registerUser() {
+  const email = document.getElementById('regEmail').value.trim();
+  const phone = document.getElementById('regPhone').value.replace(/\D/g, '').trim();
+  const password = document.getElementById('regPassword').value;
+  const confirmPassword = document.getElementById('regConfirmPassword').value;
+
+  if (!email && !phone) return alert('Укажите email или телефон');
+  if (password !== confirmPassword) return alert('Пароли не совпадают');
+
+  try {
+    const res = await fetch(`${API}/api/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: email || null, phone: phone || null, password, confirmPassword })
+    });
+    const data = await res.json();
+    if (res.ok) {
+      alert('Регистрация успешна! Теперь войдите в аккаунт.');
+      switchAuthTab('login');
+    } else {
+      alert(data.error);
+    }
+  } catch (e) {
+    alert('Ошибка сервера');
+  }
+}
+
+async function loginUser() {
+  let login = document.getElementById('loginInput').value.trim();
+  const password = document.getElementById('loginPassword').value;
+  if (!login.includes('@')) {
+    login = login.replace(/\D/g, '');
+  }
+
+  try {
+    const res = await fetch(`${API}/api/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ login, password })
+    });
+    const data = await res.json();
+    if (res.ok) {
+      currentUser = data.user;
+      console.log('✓ Вход успешен, user_id:', currentUser.id);
+      localStorage.setItem('user', JSON.stringify(data.user));
+      updateAuthUI();
+      closeAuthModal();
+      // Очищаем форму
+      document.getElementById('loginInput').value = '';
+      document.getElementById('loginPassword').value = '';
+      alert('Вход выполнен');
+    } else {
+      alert(data.error);
+    }
+  } catch (e) {
+    alert('Ошибка сервера');
+  }
+}
+
+function logoutUser() {
+  currentUser = null;
+  localStorage.removeItem('user');
+  updateAuthUI();
+  closeProfileModal();
+}
+
+function updateAuthUI() {
+  const btn = document.getElementById('authBtn');
+  if (currentUser) {
+    btn.textContent = 'Мои заказы';
+  } else {
+    btn.textContent = 'Войти';
+  }
+}
+
+function openProfileModal() {
+  document.getElementById('profileModal').classList.add('open');
+  loadUserOrders();
+}
+
+function closeProfileModal() {
+  document.getElementById('profileModal').classList.remove('open');
+}
+
+async function loadUserOrders() {
+  if (!currentUser) {
+    console.log('❌ currentUser не определен');
+    return;
+  }
+  console.log('📥 Загружаю заказы для user_id:', currentUser.id);
+  try {
+    const res = await fetch(`${API}/api/user/orders`, {
+      headers: { 'x-user-id': currentUser.id }
+    });
+    const orders = await res.json();
+    console.log('✓ Получены заказы:', orders);
+    renderUserOrders(orders);
+  } catch (e) {
+    console.error('Ошибка:', e);
+    document.getElementById('profileContent').innerHTML = '<p>Ошибка загрузки заказов</p>';
+  }
+}
+
+function renderUserOrders(orders) {
+  if (orders.length === 0) {
+    document.getElementById('profileContent').innerHTML = '<p>У вас нет заказов</p>';
+    return;
+  }
+  const html = `
+    <div class="orders-list">
+      ${orders.map(o => `
+        <div class="order-card">
+          <div class="order-header">
+            <span class="order-id">Заказ #${o.id}</span>
+            <span class="order-status badge ${getStatusClass(o.status)}">${getStatusText(o.status)}</span>
+          </div>
+          <div class="order-details">
+            <p><strong>Имя:</strong> ${o.customer_name}</p>
+            <p><strong>Телефон:</strong> ${o.phone}</p>
+            <p><strong>Адрес:</strong> ${o.address}</p>
+            <p><strong>Комментарий:</strong> ${o.comment || '-'}</p>
+            <p><strong>Сумма:</strong> ${o.total_price} ₽</p>
+            <p><strong>Дата:</strong> ${new Date(o.created_at).toLocaleString()}</p>
+          </div>
+          <div class="order-items">
+            <h4>Позиции:</h4>
+            <ul>
+              ${o.items.map(i => `<li>${i.item_name} x${i.quantity} - ${i.price * i.quantity} ₽</li>`).join('')}
+            </ul>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+    <button onclick="logoutUser()">Выйти</button>
+  `;
+  document.getElementById('profileContent').innerHTML = html;
+}
+
+function getStatusClass(status) {
+  const classes = { new: 'new', accepted: 'accepted', ready: 'ready', cancelled: 'cancelled', fake: 'fake' };
+  return classes[status] || '';
+}
+
+function getStatusText(status) {
+  const texts = { new: 'Новый', accepted: 'Принят', ready: 'Готов', cancelled: 'Отменен', fake: 'Ложный' };
+  return texts[status] || status;
+}
+
+/* ===== Init Auth ===== */
+document.addEventListener('DOMContentLoaded', () => {
+  const savedUser = localStorage.getItem('user');
+  if (savedUser) {
+    try {
+      currentUser = JSON.parse(savedUser);
+      console.log('✓ Пользователь восстановлен из localStorage, user_id:', currentUser.id);
+    } catch (e) {
+      console.error('Ошибка при восстановлении пользователя:', e);
+      localStorage.removeItem('user');
+    }
+  } else {
+    console.log('ℹ Сохраненного пользователя нет');
+  }
+  updateAuthUI();
+});
+
 /* ===== Submit Order ===== */
 async function submitOrder() {
+  if (!currentUser) {
+    openAuthModal();
+    switchAuthTab('register');
+    return;
+  }
   const name = document.getElementById('orderName').value.trim();
   const phone = document.getElementById('orderPhone').value.trim();
   const address = document.getElementById('orderAddress').value.trim();
@@ -264,9 +484,16 @@ async function submitOrder() {
   btn.textContent = 'Отправка...';
 
   try {
+    const headers = { 'Content-Type': 'application/json' };
+    if (currentUser) {
+      headers['x-user-id'] = currentUser.id;
+      console.log('📤 Отправляю заказ с user_id:', currentUser.id);
+    } else {
+      console.log('📤 Отправляю заказ без user_id (гость)');
+    }
     const res = await fetch(`${API}/api/orders`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers,
       body: JSON.stringify({
         customer_name: name,
         phone,
@@ -290,6 +517,10 @@ async function submitOrder() {
     closeOrderModal();
     document.getElementById('successModal').classList.add('open');
     document.querySelectorAll('.qty-value').forEach(el => el.textContent = '0');
+    // Перезагружаем заказы пользователя, если он авторизован
+    if (currentUser) {
+      setTimeout(() => loadUserOrders(), 500);
+    }
   } catch (e) {
     alert(e.message);
     refreshCaptcha();

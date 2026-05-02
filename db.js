@@ -47,15 +47,48 @@ async function initDatabase() {
   `);
 
   await p.execute(`
+    CREATE TABLE IF NOT EXISTS users (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      email VARCHAR(255) UNIQUE,
+      phone VARCHAR(50) UNIQUE,
+      password VARCHAR(255) NOT NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+
+  // Ensure users table has password column and migrate old password_hash if necessary
+  try {
+    const [columns] = await p.execute(`
+      SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
+      WHERE TABLE_NAME = 'users' AND TABLE_SCHEMA = DATABASE()
+    `);
+    const names = columns.map(c => c.COLUMN_NAME);
+    const hasPassword = names.includes('password');
+    const hasPasswordHash = names.includes('password_hash');
+
+    if (!hasPassword) {
+      await p.execute('ALTER TABLE users ADD COLUMN password VARCHAR(255) NOT NULL DEFAULT ""');
+    }
+    if (hasPasswordHash) {
+      await p.execute('UPDATE users SET password = password_hash WHERE password = ""');
+      await p.execute('ALTER TABLE users DROP COLUMN password_hash');
+    }
+  } catch (e) {
+    console.error('User table migration error:', e);
+  }
+
+  await p.execute(`
     CREATE TABLE IF NOT EXISTS orders (
       id INT AUTO_INCREMENT PRIMARY KEY,
+      user_id INT,
       customer_name VARCHAR(255) NOT NULL,
       phone VARCHAR(50) NOT NULL,
       address VARCHAR(500) NOT NULL,
       comment TEXT,
       total_price DECIMAL(10,2) NOT NULL,
       status ENUM('new','accepted','ready','cancelled','fake') DEFAULT 'new',
-      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
     )
   `);
 
@@ -83,18 +116,28 @@ async function initDatabase() {
     `);
 
     await p.execute(`INSERT INTO menu_items (category_id, name, description, price, image_url) VALUES
-      (1, 'Маргарита', 'Томатный соус, моцарелла, базилик', 450.00, 'https://images.unsplash.com/photo-1574071318508-1cdbab80d002?w=400'),
-      (1, 'Пепперони', 'Томатный соус, моцарелла, пепперони', 520.00, 'https://images.unsplash.com/photo-1628840042765-356cda07504e?w=400'),
-      (1, '4 сыра', 'Моцарелла, пармезан, горгонзола, чеддер', 580.00, 'https://images.unsplash.com/photo-1513104890138-7c749659a591?w=400'),
-      (2, 'Филадельфия', 'Лосось, сливочный сыр, авокадо', 420.00, 'https://images.unsplash.com/photo-1617196034796-73dfa7b1fd56?w=400'),
-      (2, 'Калифорния', 'Краб, авокадо, огурец, икра тобико', 390.00, 'https://images.unsplash.com/photo-1579584425555-c3ce17fd4351?w=400'),
-      (3, 'Ролл Дракон', 'Угорь, авокадо, соус унаги', 450.00, 'https://images.unsplash.com/photo-1553621042-f6e147245754?w=400'),
-      (3, 'Спайси тунец', 'Тунец, спайси соус, огурец', 410.00, 'https://images.unsplash.com/photo-1559410545-0bdcd187e0a6?w=400'),
-      (4, 'Сет №1', '24 шт: Филадельфия, Калифорния, Ролл с креветкой', 890.00, 'https://images.unsplash.com/photo-1553621042-f6e147245754?w=400'),
-      (4, 'Сет №2', '32 шт: ассорти роллов', 1190.00, 'https://images.unsplash.com/photo-1579871494447-9811cf80d66c?w=400'),
-      (5, 'Coca-Cola 0.5л', 'Холодный газированный напиток', 120.00, 'https://images.unsplash.com/photo-1622483767028-3f66f32aef97?w=400'),
-      (5, 'Зеленый чай', 'Японский зеленый чай, 0.5л', 100.00, 'https://images.unsplash.com/photo-1627435601361-ec25f5b1d0e5?w=400')
+      (1, 'Маргарита', 'Томатный соус, моцарелла, базилик', 450.00, 'https://avatars.mds.yandex.net/get-altay/4660612/2a0000017b07abc817890e3f5afef5127cc3/L_height'),
+      (1, 'Пепперони', 'Томатный соус, моцарелла, пепперони', 520.00, 'https://avatars.mds.yandex.net/i?id=8294ce7f1722a4afb3f4afb3e312d697fe3f2d23-5009205-images-thumbs&n=13'),
+      (1, '4 сыра', 'Моцарелла, пармезан, горгонзола, чеддер', 580.00, 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQKcopNLFiH1i4mb2NhNoED5pDI51ercKYGJA&s'),
+      (2, 'Филадельфия', 'Лосось, сливочный сыр, авокадо', 420.00, 'https://venus-img-ms-ru.snet.su/ms-ru/products/0001--filadelfiya-s-ogurtsom.jpg?&w=991&h=700&format=auto&mode=fit&q=80'),
+      (2, 'Калифорния', 'Краб, авокадо, огурец, икра тобико', 390.00, 'https://avatars.mds.yandex.net/i?id=9e1c442e50a05561a977c1ab2e34d6ee34c30563-8709977-images-thumbs&n=13'),
+      (3, 'Ролл Дракон', 'Угорь, авокадо, соус унаги', 450.00, 'https://s3.smartofood.ru/ostrovsushi/menu/004e3ce0-5a5d-5546-920a-f866bcb8b430.webp'),
+      (3, 'Спайси тунец', 'Тунец, спайси соус, огурец', 410.00, 'https://resizer.avtosushi.ru/resize?quality=90&height=600&width=600&url=https%3A%2F%2Fresizer.avtosushi.ru%2Fcache%2F2%2Fd%2F2%2F2d26a160-12c2-40c2-9d84-6fb50fbb9091.png&sign=rXwnLNgXQTwbUPnz-Xl_3qnsdC190iqEtOGZQGmzbZM'),
+      (4, 'Сет №1', '24 шт: Филадельфия, Калифорния, Ролл с креветкой', 890.00, 'https://isakovo.sushi-tunec.ru/img.php?image=model_5444920871752944791.jpg'),
+      (4, 'Сет №2', '32 шт: ассорти роллов', 1190.00, 'https://sushi-shef.ru/__/images/menuProduct/69d7ac2cddb87_w900_jpg.webp'),
+      (5, 'Coca-Cola 0.5л', 'Холодный газированный напиток', 120.00, 'https://avatars.mds.yandex.net/i?id=c40c13de6675ee475cafe76e4c4cd17bba7efa47-5285886-images-thumbs&n=13'),
+      (5, 'Зеленый чай', 'Японский зеленый чай, 0.5л', 100.00, 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTu5sZ95uj9hY5hhg67TISKRQlPrT-FU6XMRw&s')
     `);
+  }
+
+  // Убедимся, что колонка user_id существует в таблице orders
+  try {
+    const [columns] = await p.execute(`SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'orders' AND COLUMN_NAME = 'user_id' AND TABLE_SCHEMA = DATABASE()`);
+    if (columns.length === 0) {
+      await p.execute('ALTER TABLE orders ADD COLUMN user_id INT, ADD FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL');
+    }
+  } catch (e) {
+    // Колонка уже существует или другая ошибка - игнорируем
   }
 
   console.log('Database initialized');

@@ -11,15 +11,18 @@
     <div class="page-inner header-inner">
       <div class="logo">🍕 Суши<span>&</span>Пицца</div>
       <div class="header-links">
-        <a href="#menu">Меню</a>
-        <a href="/admin.html">Админ</a>
-        <a href="/owner.html">Владелец</a>
+        <button id="authBtn" class="auth-btn" onclick="handleAuthClick()">Войти</button>
         <button class="cart-btn" onclick="toggleCart()">
           🛒 Корзина <span class="cart-count" id="cartCount">0</span>
         </button>
       </div>
     </div>
   </header>
+
+  <!-- Mobile floating cart button -->
+  <button class="cart-btn-mobile" onclick="toggleCart()">
+    🛒 <span class="cart-count-mobile" id="cartCountMobile">0</span>
+  </button>
 
   <div class="carousel" id="heroCarousel">
     <div class="carousel-track" id="carouselTrack">
@@ -83,7 +86,7 @@
       </div>
       <div class="form-group">
         <label>Телефон</label>
-        <input type="tel" id="orderPhone" placeholder="+7 (999) 000-00-00" maxlength="20" />
+        <input type="tel" id="orderPhone" placeholder="79990000000" maxlength="11" />
       </div>
       <div class="form-group" style="position:relative">
         <label>Адрес доставки</label>
@@ -111,8 +114,57 @@
   <div class="modal-overlay" id="successModal">
     <div class="modal" style="text-align:center">
       <h2>✅ Заказ принят!</h2>
-      <p>Спасибо за заказ. Мы свяжемся с вами для подтверждения.</p>
+      <p>Спасибо за заказ. Статус заказа можете проверить в "Мои заказы".</p>
       <button class="submit-btn" style="margin-top:16px" onclick="closeSuccessModal()">Отлично</button>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="profileModal">
+    <div class="modal">
+      <h2>Мои заказы</h2>
+      <div id="profileContent">
+        <p>Загрузка...</p>
+      </div>
+      <button class="close-modal" onclick="closeProfileModal()">×</button>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="authModal">
+    <div class="modal">
+      <div class="auth-tabs">
+        <button class="auth-tab active" onclick="switchAuthTab('login')">Вход</button>
+        <button class="auth-tab" onclick="switchAuthTab('register')">Регистрация</button>
+      </div>
+      <div id="loginForm">
+        <h2>Вход в аккаунт</h2>
+        <div class="form-group">
+          <label>Email или Телефон</label>
+          <input type="text" id="loginInput" placeholder="email@example.com или +7..." />
+        </div>
+        <div class="form-group">
+          <label>Пароль</label>
+          <input type="password" id="loginPassword" placeholder="Пароль" />
+        </div>
+        <button class="submit-btn" onclick="loginUser()">Войти</button>
+      </div>
+      <div id="registerForm" style="display:none">
+        <h2>Регистрация</h2>
+        <div class="form-group">
+          <label>Email (или Телефон)</label>
+          <input type="text" id="regEmail" placeholder="email@example.com" />
+          <input type="tel" id="regPhone" placeholder="79990000000" maxlength="11" style="margin-top:6px" />
+        </div>
+        <div class="form-group">
+          <label>Пароль</label>
+          <input type="text" id="regPassword" placeholder="Пароль" />
+        </div>
+        <div class="form-group">
+          <label>Повторите пароль</label>
+          <input type="text" id="regConfirmPassword" placeholder="Повторите пароль" />
+        </div>
+        <button class="submit-btn" onclick="registerUser()">Зарегистрироваться</button>
+      </div>
+      <button class="close-modal" onclick="closeAuthModal()">×</button>
     </div>
   </div>
 
