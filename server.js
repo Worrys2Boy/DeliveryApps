@@ -15,6 +15,7 @@ function normalizePhone(phone) {
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+const DEFAULT_CITY = process.env.DEFAULT_CITY || 'Бирск';
 
 app.use(cors());
 app.use(express.json());
@@ -97,19 +98,121 @@ app.get('/api/captcha', (req, res) => {
   res.json(generateCaptcha());
 });
 
-// Address suggestions
-app.post('/api/address-suggest', (req, res) => {
+// Address suggestions via DaData
+app.post('/api/address-suggest', async (req, res) => {
   const { query } = req.body;
   if (!query || query.length < 2) return res.json([]);
-  const q = query.toLowerCase();
-  const suggestions = [];
-  for (const city of CITIES) {
+
+  const apiKey = process.env.DADATA_API_KEY;
+  const sanitizedQuery = query.replace(/\b(?:г(?:ород)?\.?\s*)[^,]+,?/gi, '').trim() || query;
+  if (!apiKey) {
+    console.warn('DADATA_API_KEY not configured, using fallback suggestions');
+    // Fallback to local suggestions
+    const q = query.toLowerCase();
+    const suggestions = [];
     for (const street of STREETS) {
-      const addr = `${city}, ${street}`;
+      const addr = `${street}`;
       if (addr.toLowerCase().includes(q)) suggestions.push(addr);
     }
+    return res.json(suggestions.slice(0, 8));
   }
-  res.json(suggestions.slice(0, 8));
+
+  try {
+    const response = await fetch('https://suggestions.dadata.ru/suggestions/api/4_1/rs/suggest/address', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Token ${apiKey}`
+      },
+      body: JSON.stringify({
+        query: sanitizedQuery,
+        count: 8,
+        language: 'ru',
+        locations: [{ city: DEFAULT_CITY }]
+      })
+    });
+
+    if (!response.ok) throw new Error(`DaData API error: ${response.status}`);
+    
+    const data = await response.json();
+    const suggestions = data.suggestions
+      .filter(s => s.data.street_with_type || s.data.house_type) // Только с улицей или домом
+      .map(s => {
+        const d = s.data;
+        const parts = [];
+        if (d.street_with_type) parts.push(d.street_with_type);
+        if (d.house) parts.push(d.house);
+        if (d.block) parts.push(`корп. ${d.block}`);
+        return parts.join(', ');
+      });
+    res.json(suggestions);
+  } catch (error) {
+    console.error('DaData API error:', error.message);
+    // Fallback to local suggestions
+    const q = query.toLowerCase();
+    const suggestions = [];
+    for (const street of STREETS) {
+      const addr = `${street}`;
+      if (addr.toLowerCase().includes(q)) suggestions.push(addr);
+    }
+    res.json(suggestions.slice(0, 8));
+  }
+});
+
+// Validate address via DaData
+app.post('/api/validate-address', async (req, res) => {
+  const { address } = req.body;
+  if (!address || address.length < 5) return res.json({ valid: false, error: 'Адрес слишком короткий' });
+
+  const apiKey = process.env.DADATA_API_KEY;
+  if (!apiKey) {
+    // Fallback validation
+    const trimmed = address.trim();
+    if (trimmed.length > 150) return res.json({ valid: false, error: 'Адрес слишком длинный' });
+    if (!/[а-яА-Я0-9]/.test(trimmed)) return res.json({ valid: false, error: 'Адрес должен содержать буквы или цифры' });
+    return res.json({ valid: true });
+  }
+
+  try {
+    const response = await fetch('https://cleaner.dadata.ru/api/v1/clean/address', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Token ${apiKey}`,
+        'X-Secret': process.env.DADATA_SECRET_KEY || ''
+      },
+      body: JSON.stringify([address])
+    });
+
+    if (!response.ok) throw new Error(`DaData API error: ${response.status}`);
+    
+    const data = await response.json();
+    const cleaned = data[0];
+    if (!cleaned || !cleaned.result) {
+      return res.json({ valid: false, error: 'Адрес не найден или некорректный' });
+    }
+
+    // Check if city is DEFAULT_CITY
+    if (cleaned.city !== DEFAULT_CITY && cleaned.settlement !== DEFAULT_CITY) {
+      return res.json({ valid: false, error: `Доставка только в ${DEFAULT_CITY}` });
+    }
+
+    // Build cleaned address without city/region
+    const parts = [];
+    if (cleaned.street_with_type) parts.push(cleaned.street_with_type);
+    if (cleaned.house) parts.push(cleaned.house);
+    if (cleaned.block) parts.push(`корп. ${cleaned.block}`);
+    const cleanedAddress = parts.length > 0 ? parts.join(', ') : cleaned.result.replace(/^.*?,\s*/, '');
+
+    res.json({ valid: true, cleaned: cleanedAddress });
+  } catch (error) {
+    console.error('DaData validation error:', error.message);
+    // Fallback
+    const trimmed = address.trim();
+    if (trimmed.length > 150) return res.json({ valid: false, error: 'Адрес слишком длинный' });
+    if (!/[а-яА-Я0-9]/.test(trimmed)) return res.json({ valid: false, error: 'Адрес должен содержать буквы или цифры' });
+    res.json({ valid: true });
+  }
 });
 
 // Register user
@@ -233,19 +336,19 @@ app.get('/api/menu/all', requireAdmin, async (req, res) => {
 
 // Create menu item
 app.post('/api/menu', requireAdmin, upload.single('image'), async (req, res) => {
-  const { category_id, name, description, price } = req.body;
+  const { category_id, name, description, price, weight } = req.body;
   const image_url = req.file ? `/images/${req.file.filename}` : (req.body.image_url || '');
   const pool = await getPool();
   const [result] = await pool.execute(
-    'INSERT INTO menu_items (category_id, name, description, price, image_url) VALUES (?, ?, ?, ?, ?)',
-    [category_id, name, description || '', price, image_url]
+    'INSERT INTO menu_items (category_id, name, description, price, weight, image_url) VALUES (?, ?, ?, ?, ?, ?)',
+    [category_id, name, description || '', price, weight || '', image_url]
   );
   res.json({ id: result.insertId });
 });
 
 // Update menu item
 app.put('/api/menu/:id', requireAdmin, upload.single('image'), async (req, res) => {
-  const { category_id, name, description, price, is_active } = req.body;
+  const { category_id, name, description, price, weight, is_active } = req.body;
   const pool = await getPool();
   const [existing] = await pool.execute('SELECT image_url FROM menu_items WHERE id = ?', [req.params.id]);
   let image_url = existing[0]?.image_url || '';
@@ -253,8 +356,8 @@ app.put('/api/menu/:id', requireAdmin, upload.single('image'), async (req, res) 
   else if (req.body.image_url) image_url = req.body.image_url;
 
   await pool.execute(
-    'UPDATE menu_items SET category_id = ?, name = ?, description = ?, price = ?, image_url = ?, is_active = ? WHERE id = ?',
-    [category_id, name, description || '', price, image_url, is_active !== undefined ? parseInt(is_active, 10) : 1, req.params.id]
+    'UPDATE menu_items SET category_id = ?, name = ?, description = ?, price = ?, weight = ?, image_url = ?, is_active = ? WHERE id = ?',
+    [category_id, name, description || '', price, weight || '', image_url, is_active !== undefined ? parseInt(is_active, 10) : 1, req.params.id]
   );
   res.json({ success: true });
 });
@@ -266,23 +369,67 @@ app.delete('/api/menu/:id', requireAdmin, async (req, res) => {
   res.json({ success: true });
 });
 
+// Validation functions
+function validatePhone(phone) {
+  const digits = String(phone || '').replace(/\D/g, '');
+  if (digits.length !== 11) return { valid: false, error: 'Номер телефона должен содержать ровно 11 цифр' };
+  const firstDigit = digits[0];
+  if (firstDigit !== '7' && firstDigit !== '8') return { valid: false, error: 'Номер должен начинаться с 7 или 8' };
+  return { valid: true };
+}
+
+function validateAddress(address) {
+  const trimmed = String(address || '').trim();
+  if (trimmed.length < 5) return { valid: false, error: 'Адрес слишком короткий' };
+  if (trimmed.length > 150) return { valid: false, error: 'Адрес слишком длинный' };
+  // Проверяем, чтобы в адресе были буквы и цифры, а не только спецсимволы
+  if (!/[а-яА-Я0-9]/.test(trimmed)) return { valid: false, error: 'Адрес должен содержать буквы или цифры' };
+  // Проверяем на подозрительные паттерны (много одинаковых символов)
+  if (/([ а-яА-Я])\\1{4,}|([0-9])\\2{4,}|([!@#$%^&*])\\3{2,}/.test(trimmed)) {
+    return { valid: false, error: 'Адрес содержит подозрительные символы' };
+  }
+  return { valid: true };
+}
+
 // Create order
 app.post('/api/orders', async (req, res) => {
   const { customer_name, phone, address, comment, items, captcha_token, captcha_answer } = req.body;
   const userId = req.headers['x-user-id'] || null; // Optional user id
   const normalizedPhone = normalizePhone(phone);
+  const rawAddress = String(address || '').trim();
   
+  // Проверяем капчу первой
+  if (!captcha_token || !captcha_answer) return res.status(400).json({ error: 'Заполните проверку на робота' });
   if (!verifyCaptcha(captcha_token, captcha_answer)) {
     return res.status(400).json({ error: 'Неверная капча' });
   }
+  
+  // Валидация телефона
+  const phoneValidation = validatePhone(phone);
+  if (!phoneValidation.valid) return res.status(400).json({ error: 'Ошибка номера телефона: ' + phoneValidation.error });
+  
+  // Валидация адреса
+  const addressValidation = validateAddress(rawAddress);
+  if (!addressValidation.valid) return res.status(400).json({ error: 'Ошибка адреса: ' + addressValidation.error });
+  
+  if (!rawAddress) return res.status(400).json({ error: 'Укажите адрес доставки' });
+
+  const addressBody = rawAddress
+    .replace(/^\s*(?:г(?:ород)?\.?\s*)?Бирск\b\s*,?\s*/i, '')
+    .replace(/^\s*(?:г(?:ород)?\.?\s*)?[^,]+\b\s*,?\s*/i, rawAddress.match(/^\s*(?:г(?:ород)?\.?\s*)?Бирск\b\s*,?\s*/i) ? '' : rawAddress)
+    .trim()
+    .replace(/^[,\s]+|[,\s]+$/g, '');
+  const formattedAddress = `г. ${DEFAULT_CITY}${addressBody ? `, ${addressBody}` : ''}`;
+
   if (!items || items.length === 0) return res.status(400).json({ error: 'Корзина пуста' });
 
   const pool = await getPool();
   const total = items.reduce((s, i) => s + i.price * i.quantity, 0);
+  const createdAt = new Date(Date.now() + 5 * 60 * 60 * 1000).toISOString().slice(0, 19).replace('T', ' ');
 
   const [orderRes] = await pool.execute(
-    'INSERT INTO orders (user_id, customer_name, phone, address, comment, total_price) VALUES (?, ?, ?, ?, ?, ?)',
-    [userId, customer_name, normalizedPhone, address, comment || '', total]
+    'INSERT INTO orders (user_id, customer_name, phone, address, comment, total_price, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    [userId, customer_name, normalizedPhone, formattedAddress, comment || '', total, createdAt]
   );
   const orderId = orderRes.insertId;
 
@@ -298,11 +445,11 @@ app.post('/api/orders', async (req, res) => {
     id: orderId,
     customer_name,
     phone: normalizedPhone,
-    address,
+    address: formattedAddress,
     comment: comment || '',
     total_price: total,
     status: 'new',
-    created_at: new Date().toISOString(),
+    created_at: new Date(Date.now() + 5 * 60 * 60 * 1000).toISOString(),
     items
   };
   const jsonPath = path.join(__dirname, 'data', 'orders.json');
@@ -423,3 +570,4 @@ async function start() {
 }
 
 start().catch(console.error);
+  

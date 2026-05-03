@@ -72,7 +72,7 @@ async function saveCategory() {
 function renderDishes() {
   const tbody = document.getElementById('menuTable');
   if (allDishes.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#666;padding:24px">Нет блюд</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:#666;padding:24px">Нет блюд</td></tr>';
     return;
   }
   tbody.innerHTML = allDishes.map(d => `
@@ -82,6 +82,7 @@ function renderDishes() {
       <td>${d.category_name}</td>
       <td style="max-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${d.description || ''}">${d.description || '-'}</td>
       <td>${d.price} ₽</td>
+      <td>${d.weight || '-'}</td>
       <td><span class="badge ${d.is_active ? 'accepted' : 'cancelled'}">${d.is_active ? 'Активно' : 'Скрыто'}</span></td>
       <td>
         <div class="actions">
@@ -100,6 +101,7 @@ function resetForm() {
   document.getElementById('dishName').value = '';
   document.getElementById('dishDesc').value = '';
   document.getElementById('dishPrice').value = '';
+  document.getElementById('dishWeight').value = '';
   document.getElementById('dishImageFile').value = '';
   document.getElementById('dishImageUrl').value = '';
   document.getElementById('dishActive').checked = true;
@@ -114,6 +116,7 @@ function editDish(id) {
   document.getElementById('dishCategory').value = d.category_id;
   document.getElementById('dishDesc').value = d.description || '';
   document.getElementById('dishPrice').value = d.price;
+  document.getElementById('dishWeight').value = d.weight || '';
   document.getElementById('dishImageUrl').value = d.image_url || '';
   document.getElementById('dishActive').checked = !!d.is_active;
   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -125,6 +128,7 @@ async function saveDish() {
   const category_id = document.getElementById('dishCategory').value;
   const description = document.getElementById('dishDesc').value.trim();
   const price = document.getElementById('dishPrice').value;
+  const weight = document.getElementById('dishWeight').value.trim();
   const is_active = document.getElementById('dishActive').checked ? 1 : 0;
   const fileInput = document.getElementById('dishImageFile');
   const imageUrl = document.getElementById('dishImageUrl').value.trim();
@@ -136,6 +140,7 @@ async function saveDish() {
   formData.append('name', name);
   formData.append('description', description);
   formData.append('price', price);
+  formData.append('weight', weight);
   formData.append('is_active', is_active);
   if (fileInput.files[0]) formData.append('image', fileInput.files[0]);
   else if (imageUrl) formData.append('image_url', imageUrl);

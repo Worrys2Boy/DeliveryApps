@@ -116,7 +116,7 @@ function renderOrders() {
         <div class="order-card-header">
           <div>
             <div class="order-id">Заказ #${o.id}</div>
-            <div class="order-date">${new Date(o.created_at).toLocaleString('ru-RU')}</div>
+            <div class="order-date">${new Date(o.created_at).toLocaleString('ru-RU', { timeZone: 'Asia/Yekaterinburg' })}</div>
           </div>
           <span class="badge ${o.status}">${statusMap[o.status] || o.status}</span>
         </div>

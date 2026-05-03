@@ -482,6 +482,7 @@ body {
   gap: 10px;
   align-items: center;
 }
+
 .form-row-compact input {
   flex: 1;
   padding: 8px 12px;
@@ -644,6 +645,12 @@ body {
 @media (max-width: 1024px) {
   .orders-list.admin-orders-list {
     grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width:600px) {
+  .form-row-compact {
+    display: block;
+    flex-direction: column;
   }
 }
 @media (max-width: 768px) {
@@ -903,7 +910,7 @@ tr:not(:last-child) td { border-bottom: 1px solid #f0f0f0; }
   width: 56px;
   height: 56px;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  background: white;
   color: #fff;
   border: none;
   font-size: 24px;
@@ -934,6 +941,73 @@ tr:not(:last-child) td { border-bottom: 1px solid #f0f0f0; }
   font-weight: 700;
 }
 
+@media (max-width: 700px) {
+  .menu-grid {
+    grid-template-columns: 1fr;
+  }
+  .menu-card {
+    max-width: 100%;
+  }
+  .menu-card img {
+    height: 220px;
+  }
+  .menu-card-body {
+    padding: 14px;
+  }
+  .menu-card h3 {
+    font-size: 18px;
+  }
+  .menu-card p.desc,
+  .menu-card .weight {
+    font-size: 13px;
+    margin-bottom: 10px;
+    color: var(--muted);
+  }
+  .menu-card-footer {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .add-button,
+  .add-controls {
+    width: 100%;
+  }
+  .add-button {
+    justify-content: center;
+    padding: 12px 14px;
+    gap: 8px;
+    font-size: 14px;
+    max-width: 100%;
+  }
+  .add-controls {
+    justify-content: space-between;
+    padding: 10px 12px;
+  }
+  .add-controls button {
+    width: 20px;
+    height: 20px;
+    font-size: 14px;
+  }
+  .popup-content {
+    flex-direction: column;
+  }
+  .popup-content img {
+    width: 100%;
+    height: auto;
+  }
+  .popup-details {
+    padding: 18px;
+  }
+  .popup-details h2 {
+    font-size: 22px;
+  }
+  .popup-controls {
+    width: 100%;
+  }
+}
+
 @media (max-width: 600px) {
   .menu-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -941,7 +1015,6 @@ tr:not(:last-child) td { border-bottom: 1px solid #f0f0f0; }
   .cart-btn-mobile {
     display: flex;
     width: auto;
-    min-width: 180px;
     height: auto;
     padding: 14px 18px;
     border-radius: 999px;
@@ -997,6 +1070,101 @@ tr:not(:last-child) td { border-bottom: 1px solid #f0f0f0; }
     box-shadow: 0 8px 18px rgba(0,0,0,0.08);
     color: var(--primary-dark);
   }
+}
+
+/* Product Popup */
+.product-popup {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: var(--card);
+  border-radius: var(--radius);
+  max-width: 90vw;
+  max-height: 90vh;
+  overflow: hidden;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+  z-index: 1001;
+}
+.popup-content {
+  display: flex;
+  max-height: 80vh;
+}
+.popup-content img {
+  width: 50%;
+  height: auto;
+  object-fit: cover;
+}
+.popup-details {
+  padding: 24px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.popup-details h2 {
+  margin-bottom: 12px;
+  font-size: 24px;
+}
+.popup-details p {
+  margin-bottom: 8px;
+  font-size: 16px;
+}
+.popup-details #popupDesc {
+  flex: 1;
+  margin-bottom: 16px;
+}
+.popup-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 12px;
+  background: rgba(0,0,0,0.05);
+  border-radius: 999px;
+}
+.close-popup {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  background: none;
+  border: none;
+  font-size: 24px;
+  cursor: pointer;
+  color: var(--muted);
+}
+.close-popup:hover {
+  color: var(--text);
+}
+
+@media (max-width: 600px) {
+  .product-popup {
+    width: 100vw;
+    max-width: 100vw;
+    height: 100vh;
+    max-height: 100vh;
+    top: 0;
+    left: 0;
+    transform: none;
+    border-radius: 0;
+  }
+  .popup-content {
+    flex-direction: column;
+    max-height: 100vh;
+  }
+  .popup-content img {
+    width: 100%;
+    height: auto;
+  }
+  .popup-details {
+    padding: 18px;
+  }
+}
+
+/* Menu card weight */
+.menu-card .weight {
+  font-size: 14px;
+  color: var(--muted);
+  margin-bottom: 12px;
 }
 
 

@@ -39,12 +39,25 @@ async function initDatabase() {
       name VARCHAR(255) NOT NULL,
       description TEXT,
       price DECIMAL(10,2) NOT NULL,
+      weight VARCHAR(50) DEFAULT '',
       image_url VARCHAR(500),
       is_active TINYINT DEFAULT 1,
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE CASCADE
     )
   `);
+
+  try {
+    const [menuColumns] = await p.execute(`
+      SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
+      WHERE TABLE_NAME = 'menu_items' AND TABLE_SCHEMA = DATABASE() AND COLUMN_NAME = 'weight'
+    `);
+    if (menuColumns.length === 0) {
+      await p.execute("ALTER TABLE menu_items ADD COLUMN weight VARCHAR(50) DEFAULT ''");
+    }
+  } catch (e) {
+    console.error('Menu items weight column migration error:', e);
+  }
 
   await p.execute(`
     CREATE TABLE IF NOT EXISTS users (

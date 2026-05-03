@@ -451,5 +451,90 @@
         "price": "580.00"
       }
     ]
+  },
+  {
+    "id": 32,
+    "customer_name": "sdf",
+    "phone": "234",
+    "address": "sdf",
+    "comment": "sdf",
+    "total_price": 580,
+    "status": "new",
+    "created_at": "2026-05-02T21:46:28.804Z",
+    "items": [
+      {
+        "menu_item_id": 3,
+        "quantity": 1,
+        "price": "580.00"
+      }
+    ]
+  },
+  {
+    "id": 33,
+    "customer_name": "Антон",
+    "phone": "78999999999",
+    "address": "г. Бирск, Респ Башкортостан, г Бирск, тер Мира 124в",
+    "comment": "",
+    "total_price": 580,
+    "status": "new",
+    "created_at": "2026-05-03T22:02:23.538Z",
+    "items": [
+      {
+        "menu_item_id": 3,
+        "quantity": 1,
+        "price": "580.00"
+      }
+    ]
+  },
+  {
+    "id": 34,
+    "customer_name": "Андрей",
+    "phone": "78888888888",
+    "address": "г. Бирск, ул Пролетарская, 10А",
+    "comment": "",
+    "total_price": 580,
+    "status": "new",
+    "created_at": "2026-05-03T22:02:56.110Z",
+    "items": [
+      {
+        "menu_item_id": 3,
+        "quantity": 1,
+        "price": "580.00"
+      }
+    ]
+  },
+  {
+    "id": 35,
+    "customer_name": "ва",
+    "phone": "78888888888",
+    "address": "г. Бирск, Респ Башкортостан, г Бирск, тер Мира 124б",
+    "comment": "",
+    "total_price": 580,
+    "status": "new",
+    "created_at": "2026-05-03T22:04:17.457Z",
+    "items": [
+      {
+        "menu_item_id": 3,
+        "quantity": 1,
+        "price": "580.00"
+      }
+    ]
+  },
+  {
+    "id": 36,
+    "customer_name": "Антон",
+    "phone": "78878787878",
+    "address": "г. Бирск, ул Мира, 4",
+    "comment": "5",
+    "total_price": 520,
+    "status": "new",
+    "created_at": "2026-05-03T22:17:11.659Z",
+    "items": [
+      {
+        "menu_item_id": 2,
+        "quantity": 1,
+        "price": "520.00"
+      }
+    ]
   }
 ]

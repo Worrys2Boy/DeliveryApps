@@ -6,6 +6,28 @@ let carouselIndex = 0;
 let currentUser = null;
 const API = '';
 
+/* ===== Validation Functions ===== */
+function validatePhone(phone) {
+  const digits = phone.replace(/\D/g, '');
+  if (digits.length !== 11) return { valid: false, error: 'Номер телефона должен содержать ровно 11 цифр' };
+  const firstDigit = digits[0];
+  if (firstDigit !== '7' && firstDigit !== '8') return { valid: false, error: 'Номер должен начинаться с 7 или 8' };
+  return { valid: true };
+}
+
+function validateAddress(address) {
+  const trimmed = address.trim();
+  if (trimmed.length < 5) return { valid: false, error: 'Адрес слишком короткий' };
+  if (trimmed.length > 150) return { valid: false, error: 'Адрес слишком длинный' };
+  // Проверяем, чтобы в адресе были буквы и цифры, а не только спецсимволы
+  if (!/[а-яА-Я0-9]/.test(trimmed)) return { valid: false, error: 'Адрес должен содержать буквы или цифры' };
+  // Проверяем на подозрительные паттерны (много одинаковых символов)
+  if (/([а-яА-Я])\1{4,}|([0-9])\2{4,}|([!@#$%^&*])\3{2,}/i.test(trimmed)) {
+    return { valid: false, error: 'Адрес содержит подозрительные символы' };
+  }
+  return { valid: true };
+}
+
 /* ===== Init ===== */
 document.addEventListener('DOMContentLoaded', async () => {
   initCarousel();
@@ -13,11 +35,12 @@ document.addEventListener('DOMContentLoaded', async () => {
   await loadMenu();
   initAddressSuggest();
   refreshCaptcha();
-  // Валидация телефона: только цифры, максимум 11 цифр
+  
+  // Валидация телефона при оформлении заказа
   const phoneInput = document.getElementById('orderPhone');
   if (phoneInput) {
     phoneInput.addEventListener('input', (e) => {
-      let val = e.target.value.replace(/\D/g, ''); // Только цифры
+      let val = e.target.value.replace(/\D/g, '');
       if (val.length > 11) val = val.slice(0, 11);
       e.target.value = val;
     });
@@ -29,6 +52,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   }
 
+  // Валидация телефона при регистрации
   const regPhoneInput = document.getElementById('regPhone');
   if (regPhoneInput) {
     regPhoneInput.addEventListener('input', (e) => {
@@ -112,13 +136,13 @@ function renderMenu(catId) {
     const inCart = cart.find(c => c.id === item.id);
     const qty = inCart ? inCart.quantity : 0;
     card.innerHTML = `
-      <img src="${item.image_url || 'https://via.placeholder.com/400x300?text=No+Image'}" alt="${item.name}" />
+      <img src="${item.image_url || 'https://via.placeholder.com/400x300?text=No+Image'}" alt="${item.name}" onclick="openProductPopup(${item.id})" />
       <div class="menu-card-body">
         <h3>${item.name}</h3>
-        <p class="desc">${item.description || ''}</p>
+        <p class="weight">${item.weight || ''}</p>
         <div class="menu-card-footer">
           <button class="add-button" id="add-btn-${item.id}" onclick="onAddButtonClick(${item.id})" aria-label="В корзину" style="display:${qty > 0 ? 'none' : 'inline-flex'}">
-            <span class="add-btn-icon"></span>
+           
             <span class="add-btn-price">${item.price} ₽</span>
           </button>
           <div class="add-controls" id="controls-${item.id}" style="display:${qty > 0 ? 'flex' : 'none'}">
@@ -185,6 +209,36 @@ function refreshMenuCard(id) {
   } else {
     addBtn.style.display = 'inline-flex';
     controlsEl.style.display = 'none';
+  }
+}
+
+let currentPopupItemId = null;
+
+function openProductPopup(id) {
+  const item = menuItems.find(m => m.id === id);
+  if (!item) return;
+
+  currentPopupItemId = id;
+  document.getElementById('popupImage').src = item.image_url || 'https://via.placeholder.com/400x300?text=No+Image';
+  document.getElementById('popupName').textContent = item.name;
+  document.getElementById('popupPrice').textContent = `${item.price} ₽`;
+  document.getElementById('popupWeight').textContent = item.weight || '';
+  document.getElementById('popupDesc').textContent = item.description || '';
+  const qty = cart.find(c => c.id === id)?.quantity || 0;
+  document.getElementById('popupQty').textContent = qty;
+  document.getElementById('productPopup').classList.add('open');
+}
+
+function closeProductPopup() {
+  document.getElementById('productPopup').classList.remove('open');
+  currentPopupItemId = null;
+}
+
+function changeQtyPopup(delta) {
+  if (currentPopupItemId) {
+    changeQty(currentPopupItemId, delta);
+    const qty = cart.find(c => c.id === currentPopupItemId)?.quantity || 0;
+    document.getElementById('popupQty').textContent = qty;
   }
 }
 
@@ -452,7 +506,7 @@ function renderUserOrders(orders) {
             <p><strong>Адрес:</strong> ${o.address}</p>
             <p><strong>Комментарий:</strong> ${o.comment || '-'}</p>
             <p><strong>Сумма:</strong> ${o.total_price} ₽</p>
-            <p><strong>Дата:</strong> ${new Date(o.created_at).toLocaleString()}</p>
+            <p><strong>Дата:</strong> ${new Date(o.created_at).toLocaleString('ru-RU', { timeZone: 'Asia/Yekaterinburg' })}</p>
           </div>
           <div class="order-items">
             <h4>Позиции:</h4>
@@ -503,12 +557,37 @@ async function submitOrder() {
   }
   const name = document.getElementById('orderName').value.trim();
   const phone = document.getElementById('orderPhone').value.trim();
-  const address = document.getElementById('orderAddress').value.trim();
+  const addressStr = document.getElementById('orderAddress').value.trim();
   const comment = document.getElementById('orderComment').value.trim();
   const captchaToken = document.getElementById('captchaToken').value;
   const captchaAnswer = document.getElementById('captchaAnswer').value.trim();
 
-  if (!name || !phone || !address) return alert('Заполните все обязательные поля');
+  if (!name || !phone || !addressStr) return alert('Заполните все обязательные поля');
+  
+  // Валидация номера телефона
+  const phoneValidation = validatePhone(phone);
+  if (!phoneValidation.valid) return alert('Ошибка номера телефона: ' + phoneValidation.error);
+  
+  // Валидация адреса
+  const addressValidation = validateAddress(addressStr);
+  if (!addressValidation.valid) return alert('Ошибка адреса: ' + addressValidation.error);
+  
+  // Дополнительная валидация через DaData
+  let address = addressStr;
+  try {
+    const res = await fetch(`${API}/api/validate-address`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ address: addressStr })
+    });
+    const data = await res.json();
+    if (!data.valid) return alert('Ошибка адреса: ' + data.error);
+    if (data.cleaned) address = data.cleaned;
+  } catch (e) {
+    console.error('Ошибка валидации адреса:', e);
+    // Продолжить с оригинальным адресом
+  }
+  
   if (!captchaAnswer) return alert('Введите ответ на капчу');
 
   const btn = document.getElementById('submitOrderBtn');

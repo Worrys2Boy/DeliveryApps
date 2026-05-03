@@ -77,6 +77,27 @@
     </div>
   </div>
 
+  <!-- Product Popup -->
+  <div class="modal-overlay" id="productPopup" onclick="closeProductPopup()">
+    <div class="product-popup" onclick="event.stopPropagation()">
+      <button class="close-popup" onclick="closeProductPopup()">×</button>
+      <div class="popup-content">
+        <img id="popupImage" src="" alt="" />
+        <div class="popup-details">
+          <h2 id="popupName"></h2>
+          <p id="popupPrice"></p>
+          <p id="popupWeight"></p>
+          <p id="popupDesc"></p>
+          <div class="popup-controls">
+            <button class="qty-btn" onclick="changeQtyPopup(-1)">−</button>
+            <span id="popupQty">0</span>
+            <button class="qty-btn" onclick="changeQtyPopup(1)">+</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div class="modal-overlay" id="orderModal">
     <div class="modal">
       <h2>Оформление заказа</h2>
@@ -90,7 +111,7 @@
       </div>
       <div class="form-group" style="position:relative">
         <label>Адрес доставки</label>
-        <input type="text" id="orderAddress" placeholder="Город, улица, дом" autocomplete="off" />
+        <input type="text" id="orderAddress" placeholder="Улица, дом, квартира" autocomplete="off" />
         <div class="suggest-box" id="addressSuggest" style="display:none"></div>
       </div>
       <div class="form-group">
