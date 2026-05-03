@@ -414,12 +414,7 @@ app.post('/api/orders', async (req, res) => {
   
   if (!rawAddress) return res.status(400).json({ error: 'Укажите адрес доставки' });
 
-  const addressBody = rawAddress
-    .replace(/^\s*(?:г(?:ород)?\.?\s*)?Бирск\b\s*,?\s*/i, '')
-    .replace(/^\s*(?:г(?:ород)?\.?\s*)?[^,]+\b\s*,?\s*/i, rawAddress.match(/^\s*(?:г(?:ород)?\.?\s*)?Бирск\b\s*,?\s*/i) ? '' : rawAddress)
-    .trim()
-    .replace(/^[,\s]+|[,\s]+$/g, '');
-  const formattedAddress = `г. ${DEFAULT_CITY}${addressBody ? `, ${addressBody}` : ''}`;
+  const formattedAddress = rawAddress;
 
   if (!items || items.length === 0) return res.status(400).json({ error: 'Корзина пуста' });
 
