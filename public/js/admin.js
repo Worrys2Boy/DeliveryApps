@@ -4,18 +4,27 @@ let autoRefreshInterval = null;
 
 
 // Авторизация
-function doLogin() {
+async function doLogin() {
   const pwd = document.getElementById('loginPassword').value;
-  if (pwd === '1234') {
-    localStorage.setItem('admin_auth', '1');
-    localStorage.setItem('admin_password', pwd);
-    console.log('✓ Login successful, starting auto-refresh...');
-    document.getElementById('loginOverlay').style.display = 'none';
-    init();
-    // Запускаем автообновление заказов сразу после входа
-    startAutoRefresh();
-  } else {
-    alert('Неверный пароль');
+  try {
+    const res = await fetch(`${API}/api/admin/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: pwd })
+    });
+    if (res.ok) {
+      const data = await res.json();
+      localStorage.setItem('admin_token', data.token);
+      localStorage.setItem('admin_type', data.type);
+      console.log('✓ Login successful, starting auto-refresh...');
+      document.getElementById('loginOverlay').style.display = 'none';
+      init();
+      startAutoRefresh();
+    } else {
+      alert('Неверный пароль');
+    }
+  } catch (e) {
+    alert('Ошибка сети');
   }
 }
 function startAutoRefresh() {
@@ -28,8 +37,8 @@ function startAutoRefresh() {
 }
 function logout() {
   if (autoRefreshInterval) clearInterval(autoRefreshInterval);
-  localStorage.removeItem('admin_auth');
-  localStorage.removeItem('admin_password');
+  localStorage.removeItem('admin_token');
+  localStorage.removeItem('admin_type');
   console.log('✗ Logged out, auto-refresh stopped');
   location.reload();
 }
@@ -37,7 +46,7 @@ function logout() {
 /* ===== Init ===== */
 
 document.addEventListener('DOMContentLoaded', () => {
-  if (localStorage.getItem('admin_auth') === '1') {
+  if (localStorage.getItem('admin_token')) {
     console.log('✓ Admin session restored from localStorage');
     document.getElementById('loginOverlay').style.display = 'none';
     init();
@@ -53,9 +62,9 @@ async function init() {
 /* ===== Stats ===== */
 async function loadStats() {
   try {
-    const pwd = localStorage.getItem('admin_password');
+    const token = localStorage.getItem('admin_token');
     const res = await fetch(`${API}/api/stats`, {
-      headers: { 'x-admin-password': pwd || '' }
+      headers: { 'Authorization': 'Bearer ' + token }
     });
     if (!res.ok) {
       console.error('Stats API Error:', res.status);
@@ -74,10 +83,10 @@ async function loadStats() {
 /* ===== Load Orders ===== */
 async function loadOrders() {
   try {
-    const pwd = localStorage.getItem('admin_password');
-    console.log('Loading orders with password:', pwd ? '***' : 'NO PASSWORD');
+    const token = localStorage.getItem('admin_token');
+    console.log('Loading orders with token:', token ? '***' : 'NO TOKEN');
     const res = await fetch(`${API}/api/orders`, {
-      headers: { 'x-admin-password': pwd || '' }
+      headers: { 'Authorization': 'Bearer ' + token }
     });
     if (!res.ok) {
       console.error('API Error:', res.status, res.statusText);
@@ -187,9 +196,10 @@ function renderOrders() {
 /* ===== Actions ===== */
 async function setStatus(id, status) {
   try {
+    const token = localStorage.getItem('admin_token');
     await fetch(`${API}/api/orders/${id}/status`, {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json', 'x-admin-password': localStorage.getItem('admin_password') },
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
       body: JSON.stringify({ status })
     });
     await loadOrders();
@@ -200,19 +210,46 @@ async function setStatus(id, status) {
 async function deleteOrder(id) {
   if (!confirm('Удалить заказ #' + id + '?')) return;
   try {
+    const token = localStorage.getItem('admin_token');
     await fetch(`${API}/api/orders/${id}`, {
       method: 'DELETE',
-      headers: { 'x-admin-password': localStorage.getItem('admin_password') }
+      headers: { 'Authorization': 'Bearer ' + token }
     });
     await loadOrders();
     await loadStats();
   } catch (e) { alert('Ошибка'); }
 }
 
-/* ===== Export ===== */
-function exportExcel() {
-  window.open(`${API}/api/orders/export/excel?password=${localStorage.getItem('admin_password')}`, '_blank');
+async function exportExcel() {
+  try {
+    const token = localStorage.getItem('admin_token');
+    const res = await fetch(`${API}/api/orders/export/excel`, {
+      headers: { 'Authorization': 'Bearer ' + token }
+    });
+    if (!res.ok) throw new Error('Export failed');
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'orders.xlsx';
+    a.click();
+    URL.revokeObjectURL(url);
+  } catch (e) { alert('Ошибка экспорта'); }
 }
-function exportJSON() {
-  window.open(`${API}/api/orders/export/json?password=${localStorage.getItem('admin_password')}`, '_blank');
+
+async function exportJSON() {
+  try {
+    const token = localStorage.getItem('admin_token');
+    const res = await fetch(`${API}/api/orders/export/json`, {
+      headers: { 'Authorization': 'Bearer ' + token }
+    });
+    if (!res.ok) throw new Error('Export failed');
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'orders.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  } catch (e) { alert('Ошибка экспорта'); }
 }

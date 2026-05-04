@@ -3,26 +3,36 @@ let allDishes = [];
 let categories = [];
 
 /* ===== Auth ===== */
-function doLogin() {
+async function doLogin() {
   const pwd = document.getElementById('loginPassword').value;
-  if (pwd === '5678') {
-    localStorage.setItem('owner_auth', '1');
-    localStorage.setItem('owner_password', pwd);
-    document.getElementById('loginOverlay').style.display = 'none';
-    init();
-  } else {
-    alert('Неверный пароль');
+  try {
+    const res = await fetch(`${API}/api/owner/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: pwd })
+    });
+    if (res.ok) {
+      const data = await res.json();
+      localStorage.setItem('owner_token', data.token);
+      localStorage.setItem('owner_type', data.type);
+      document.getElementById('loginOverlay').style.display = 'none';
+      init();
+    } else {
+      alert('Неверный пароль');
+    }
+  } catch (e) {
+    alert('Ошибка сети');
   }
 }
 function logout() {
-  localStorage.removeItem('owner_auth');
-  localStorage.removeItem('owner_password');
+  localStorage.removeItem('owner_token');
+  localStorage.removeItem('owner_type');
   location.reload();
 }
 
 /* ===== Init ===== */
 document.addEventListener('DOMContentLoaded', () => {
-  if (localStorage.getItem('owner_auth') === '1') {
+  if (localStorage.getItem('owner_token')) {
     document.getElementById('loginOverlay').style.display = 'none';
     init();
   }
@@ -35,7 +45,10 @@ async function init() {
 
 async function loadCategories() {
   try {
-    const res = await fetch(`${API}/api/categories`);
+    const token = localStorage.getItem('owner_token');
+    const res = await fetch(`${API}/api/categories`, {
+      headers: { 'Authorization': 'Bearer ' + token }
+    });
     categories = await res.json();
     const sel = document.getElementById('dishCategory');
     sel.innerHTML = categories.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
@@ -44,7 +57,8 @@ async function loadCategories() {
 
 async function loadDishes() {
   try {
-    const res = await fetch(`${API}/api/menu/all`, { headers: { 'x-admin-password': localStorage.getItem('owner_password') } });
+    const token = localStorage.getItem('owner_token');
+    const res = await fetch(`${API}/api/menu/all`, { headers: { 'Authorization': 'Bearer ' + token } });
     allDishes = await res.json();
     renderDishes();
   } catch (e) { console.error(e); }
@@ -57,9 +71,10 @@ async function saveCategory() {
   if (!name) return alert('Введите название категории');
 
   try {
+    const token = localStorage.getItem('owner_token');
     await fetch(`${API}/api/categories`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-admin-password': localStorage.getItem('owner_password') },
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
       body: JSON.stringify({ name, sort_order })
     });
     document.getElementById('catName').value = '';
@@ -146,11 +161,12 @@ async function saveDish() {
   else if (imageUrl) formData.append('image_url', imageUrl);
 
   try {
+    const token = localStorage.getItem('owner_token');
     const url = id ? `${API}/api/menu/${id}` : `${API}/api/menu`;
     const method = id ? 'PUT' : 'POST';
     await fetch(url, {
       method,
-      headers: { 'x-admin-password': localStorage.getItem('owner_password') },
+      headers: { 'Authorization': 'Bearer ' + token },
       body: formData
     });
     resetForm();
@@ -161,10 +177,38 @@ async function saveDish() {
 async function deleteDish(id) {
   if (!confirm('Удалить блюдо #' + id + '?')) return;
   try {
+    const token = localStorage.getItem('owner_token');
     await fetch(`${API}/api/menu/${id}`, {
       method: 'DELETE',
-      headers: { 'x-admin-password': localStorage.getItem('owner_password') }
+      headers: { 'Authorization': 'Bearer ' + token }
     });
     await loadDishes();
   } catch (e) { alert('Ошибка'); }
+}
+
+async function resetPassword() {
+  const phone = document.getElementById('resetPhone').value.trim();
+  if (!phone) {
+    alert('Введите номер телефона');
+    return;
+  }
+  try {
+    const token = localStorage.getItem('owner_token');
+    const res = await fetch(`${API}/api/reset-password`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + token
+      },
+      body: JSON.stringify({ phone })
+    });
+    if (res.ok) {
+      alert('Пароль сброшен');
+      document.getElementById('resetPhone').value = '';
+    } else {
+      alert('Ошибка сброса пароля');
+    }
+  } catch (e) {
+    alert('Ошибка сети');
+  }
 }

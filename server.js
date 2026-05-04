@@ -38,11 +38,42 @@ const storage = multer.diskStorage({
 const upload = multer({ storage, limits: { fileSize: 5 * 1024 * 1024 } });
 
 // Simple admin auth middleware
+const adminTokens = new Map(); // token -> { type: 'admin'|'owner', expires: timestamp }
 function requireAdmin(req, res, next) {
-  const pwd = req.headers['x-admin-password'] || req.query.password;
-  if (pwd !== process.env.ADMIN_PASSWORD && pwd !== process.env.OWNER_PASSWORD) return res.status(403).json({ error: 'Forbidden' });
+  const auth = req.headers['authorization'];
+  if (!auth || !auth.startsWith('Bearer ')) return res.status(401).json({ error: 'Unauthorized' });
+  const token = auth.slice(7);
+  const session = adminTokens.get(token);
+  if (!session || Date.now() > session.expires) {
+    adminTokens.delete(token);
+    return res.status(401).json({ error: 'Token expired' });
+  }
+  req.adminType = session.type;
   next();
 }
+
+// Login endpoints
+app.post('/api/admin/login', (req, res) => {
+  const { password } = req.body;
+  if (password === process.env.ADMIN_PASSWORD) {
+    const token = Math.random().toString(36).substring(2) + Date.now().toString(36);
+    adminTokens.set(token, { type: 'admin', expires: Date.now() + 24 * 60 * 60 * 1000 }); // 24 hours
+    res.json({ token, type: 'admin' });
+  } else {
+    res.status(401).json({ error: 'Invalid password' });
+  }
+});
+
+app.post('/api/owner/login', (req, res) => {
+  const { password } = req.body;
+  if (password === process.env.OWNER_PASSWORD) {
+    const token = Math.random().toString(36).substring(2) + Date.now().toString(36);
+    adminTokens.set(token, { type: 'owner', expires: Date.now() + 24 * 60 * 60 * 1000 });
+    res.json({ token, type: 'owner' });
+  } else {
+    res.status(401).json({ error: 'Invalid password' });
+  }
+});
 
 // In-memory captcha store
 const captchaStore = new Map();
@@ -225,17 +256,38 @@ app.post('/api/register', async (req, res) => {
 
   try {
     const pool = await getPool();
+    let existingByPhone = null;
+    let existingByEmail = null;
+
+    if (normalizedPhone) {
+      const [rows] = await pool.execute('SELECT * FROM users WHERE phone = ?', [normalizedPhone]);
+      if (rows.length) existingByPhone = rows[0];
+    }
+    if (email) {
+      const [rows] = await pool.execute('SELECT * FROM users WHERE email = ?', [email]);
+      if (rows.length) existingByEmail = rows[0];
+    }
+
+    if (existingByPhone && existingByEmail && existingByPhone.id !== existingByEmail.id) {
+      return res.status(400).json({ error: 'Пользователь с таким email или телефоном уже существует' });
+    }
+
+    const existing = existingByPhone || existingByEmail;
+    if (existing) {
+      if (existing.password === '') {
+        await pool.execute('UPDATE users SET email = ?, phone = ?, password = ? WHERE id = ?', [email || existing.email, normalizedPhone || existing.phone, password, existing.id]);
+        return res.json({ id: existing.id, message: 'Пароль обновлён' });
+      }
+      return res.status(400).json({ error: 'Пользователь с таким email или телефоном уже существует' });
+    }
+
     const [result] = await pool.execute(
       'INSERT INTO users (email, phone, password) VALUES (?, ?, ?)',
       [email || null, normalizedPhone, password]
     );
     res.json({ id: result.insertId, message: 'Регистрация успешна' });
   } catch (e) {
-    if (e.code === 'ER_DUP_ENTRY') {
-      res.status(400).json({ error: 'Пользователь с таким email или телефоном уже существует' });
-    } else {
-      res.status(500).json({ error: 'Ошибка сервера' });
-    }
+    res.status(500).json({ error: 'Ошибка сервера' });
   }
 });
 
@@ -550,6 +602,16 @@ app.get('/api/stats', requireAdmin, async (req, res) => {
     revenue: revenue.s,
     revenueToday: revenueToday.s
   });
+});
+
+// Reset password
+app.post('/api/reset-password', requireAdmin, async (req, res) => {
+  const { phone } = req.body;
+  if (!phone) return res.status(400).json({ error: 'Номер телефона обязателен' });
+  const pool = await getPool();
+  const normalizedPhone = normalizePhone(phone);
+  await pool.execute('UPDATE users SET password = "" WHERE phone = ?', [normalizedPhone]);
+  res.json({ success: true });
 });
 
 // Fallback to index.html
