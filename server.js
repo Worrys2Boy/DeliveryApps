@@ -388,19 +388,19 @@ app.get('/api/menu/all', requireAdmin, async (req, res) => {
 
 // Create menu item
 app.post('/api/menu', requireAdmin, upload.single('image'), async (req, res) => {
-  const { category_id, name, description, price, weight } = req.body;
+  const { category_id, name, description, price, weight, protein, fat, carbs, calories, is_hit, is_spicy, is_new } = req.body;
   const image_url = req.file ? `/images/${req.file.filename}` : (req.body.image_url || '');
   const pool = await getPool();
   const [result] = await pool.execute(
-    'INSERT INTO menu_items (category_id, name, description, price, weight, image_url) VALUES (?, ?, ?, ?, ?, ?)',
-    [category_id, name, description || '', price, weight || '', image_url]
+    'INSERT INTO menu_items (category_id, name, description, price, weight, image_url, protein, fat, carbs, calories, is_hit, is_spicy, is_new) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    [category_id, name, description || '', price, weight || '', image_url, protein || 0, fat || 0, carbs || 0, calories || 0, is_hit === '1' || is_hit === 1 ? 1 : 0, is_spicy === '1' || is_spicy === 1 ? 1 : 0, is_new === '1' || is_new === 1 ? 1 : 0]
   );
   res.json({ id: result.insertId });
 });
 
 // Update menu item
 app.put('/api/menu/:id', requireAdmin, upload.single('image'), async (req, res) => {
-  const { category_id, name, description, price, weight, is_active } = req.body;
+  const { category_id, name, description, price, weight, is_active, protein, fat, carbs, calories, is_hit, is_spicy, is_new } = req.body;
   const pool = await getPool();
   const [existing] = await pool.execute('SELECT image_url FROM menu_items WHERE id = ?', [req.params.id]);
   let image_url = existing[0]?.image_url || '';
@@ -408,8 +408,8 @@ app.put('/api/menu/:id', requireAdmin, upload.single('image'), async (req, res) 
   else if (req.body.image_url) image_url = req.body.image_url;
 
   await pool.execute(
-    'UPDATE menu_items SET category_id = ?, name = ?, description = ?, price = ?, weight = ?, image_url = ?, is_active = ? WHERE id = ?',
-    [category_id, name, description || '', price, weight || '', image_url, is_active !== undefined ? parseInt(is_active, 10) : 1, req.params.id]
+    'UPDATE menu_items SET category_id = ?, name = ?, description = ?, price = ?, weight = ?, image_url = ?, is_active = ?, protein = ?, fat = ?, carbs = ?, calories = ?, is_hit = ?, is_spicy = ?, is_new = ? WHERE id = ?',
+    [category_id, name, description || '', price, weight || '', image_url, is_active !== undefined ? parseInt(is_active, 10) : 1, protein || 0, fat || 0, carbs || 0, calories || 0, is_hit === '1' || is_hit === 1 ? 1 : 0, is_spicy === '1' || is_spicy === 1 ? 1 : 0, is_new === '1' || is_new === 1 ? 1 : 0, req.params.id]
   );
   res.json({ success: true });
 });

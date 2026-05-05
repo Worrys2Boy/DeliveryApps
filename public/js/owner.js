@@ -117,9 +117,16 @@ function resetForm() {
   document.getElementById('dishDesc').value = '';
   document.getElementById('dishPrice').value = '';
   document.getElementById('dishWeight').value = '';
+  document.getElementById('dishProtein').value = '';
+  document.getElementById('dishFat').value = '';
+  document.getElementById('dishCarbs').value = '';
+  document.getElementById('dishCalories').value = '';
   document.getElementById('dishImageFile').value = '';
   document.getElementById('dishImageUrl').value = '';
   document.getElementById('dishActive').checked = true;
+  document.getElementById('dishIsHit').checked = false;
+  document.getElementById('dishIsSpicy').checked = false;
+  document.getElementById('dishIsNew').checked = false;
 }
 
 function editDish(id) {
@@ -132,8 +139,15 @@ function editDish(id) {
   document.getElementById('dishDesc').value = d.description || '';
   document.getElementById('dishPrice').value = d.price;
   document.getElementById('dishWeight').value = d.weight || '';
+  document.getElementById('dishProtein').value = d.protein || '';
+  document.getElementById('dishFat').value = d.fat || '';
+  document.getElementById('dishCarbs').value = d.carbs || '';
+  document.getElementById('dishCalories').value = d.calories || '';
   document.getElementById('dishImageUrl').value = d.image_url || '';
   document.getElementById('dishActive').checked = !!d.is_active;
+  document.getElementById('dishIsHit').checked = !!d.is_hit;
+  document.getElementById('dishIsSpicy').checked = !!d.is_spicy;
+  document.getElementById('dishIsNew').checked = !!d.is_new;
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -144,7 +158,14 @@ async function saveDish() {
   const description = document.getElementById('dishDesc').value.trim();
   const price = document.getElementById('dishPrice').value;
   const weight = document.getElementById('dishWeight').value.trim();
+  const protein = document.getElementById('dishProtein').value || 0;
+  const fat = document.getElementById('dishFat').value || 0;
+  const carbs = document.getElementById('dishCarbs').value || 0;
+  const calories = document.getElementById('dishCalories').value || 0;
   const is_active = document.getElementById('dishActive').checked ? 1 : 0;
+  const is_hit = document.getElementById('dishIsHit').checked ? 1 : 0;
+  const is_spicy = document.getElementById('dishIsSpicy').checked ? 1 : 0;
+  const is_new = document.getElementById('dishIsNew').checked ? 1 : 0;
   const fileInput = document.getElementById('dishImageFile');
   const imageUrl = document.getElementById('dishImageUrl').value.trim();
 
@@ -156,7 +177,14 @@ async function saveDish() {
   formData.append('description', description);
   formData.append('price', price);
   formData.append('weight', weight);
+  formData.append('protein', protein);
+  formData.append('fat', fat);
+  formData.append('carbs', carbs);
+  formData.append('calories', calories);
   formData.append('is_active', is_active);
+  formData.append('is_hit', is_hit);
+  formData.append('is_spicy', is_spicy);
+  formData.append('is_new', is_new);
   if (fileInput.files[0]) formData.append('image', fileInput.files[0]);
   else if (imageUrl) formData.append('image_url', imageUrl);
 

@@ -73,25 +73,53 @@ document.addEventListener('DOMContentLoaded', async () => {
 function initCarousel() {
   const track = document.getElementById('carouselTrack');
   const dotsContainer = document.getElementById('carouselDots');
+  if (!track || !dotsContainer) return;
+
   const slides = track.children;
-  for (let i = 0; i < slides.length; i++) {
+  const numSlides = slides.length;
+
+  // Create dots
+  for (let i = 0; i < numSlides; i++) {
     const dot = document.createElement('button');
-    dot.className = 'dot' + (i === 0 ? ' active' : '');
-    dot.onclick = () => setCarousel(i);
+    dot.className = 'carousel-dot';
+    dot.onclick = () => goToSlide(i);
     dotsContainer.appendChild(dot);
   }
-  setInterval(() => moveCarousel(1), 5000);
+
+  updateDots();
+
+  // Auto-play
+  setInterval(() => {
+    moveCarousel(1);
+  }, 4000);
 }
-function setCarousel(idx) {
+
+function moveCarousel(direction) {
   const track = document.getElementById('carouselTrack');
-  const dots = document.querySelectorAll('.dot');
   const slides = track.children;
-  carouselIndex = (idx + slides.length) % slides.length;
+  const numSlides = slides.length;
+
+  carouselIndex = (carouselIndex + direction + numSlides) % numSlides;
   track.style.transform = `translateX(-${carouselIndex * 100}%)`;
-  dots.forEach((d, i) => d.classList.toggle('active', i === carouselIndex));
+  updateDots();
 }
-function moveCarousel(dir) {
-  setCarousel(carouselIndex + dir);
+
+function goToSlide(index) {
+  carouselIndex = index;
+  const track = document.getElementById('carouselTrack');
+  track.style.transform = `translateX(-${carouselIndex * 100}%)`;
+  updateDots();
+}
+
+function updateDots() {
+  const dots = document.querySelectorAll('.carousel-dot');
+  const slides = document.querySelectorAll('.carousel-slide');
+  dots.forEach((dot, i) => {
+    dot.classList.toggle('active', i === carouselIndex);
+  });
+  slides.forEach((slide, i) => {
+    slide.classList.toggle('active', i === carouselIndex);
+  });
 }
 
 /* ===== Load Data ===== */
@@ -135,14 +163,26 @@ function renderMenu(catId) {
     card.style.animationDelay = `${idx * 0.04}s`;
     const inCart = cart.find(c => c.id === item.id);
     const qty = inCart ? inCart.quantity : 0;
+    const description = item.description || 'Нежный ролл с лососем, авокадо и огурцом. Подаётся с соусом терияки.';
+    const weight = item.weight || '250 г';
+    
+    // Build badges for flags
+    let badgesHTML = '';
+    if (item.is_hit) badgesHTML += '<span class="badge-hit">🔥 Хит</span>';
+    if (item.is_spicy) badgesHTML += '<span class="badge-spicy">🌶 Острое</span>';
+    if (item.is_new) badgesHTML += '<span class="badge-new">⭐ Новинка</span>';
+    
     card.innerHTML = `
-      <img src="${item.image_url || 'https://via.placeholder.com/400x300?text=No+Image'}" alt="${item.name}" onclick="openProductPopup(${item.id})" />
+      <div class="menu-card-image-container">
+        <img src="${item.image_url || 'https://via.placeholder.com/400x300?text=No+Image'}" alt="${item.name}" onclick="openProductPopup(${item.id})" />
+        ${badgesHTML ? `<div class="menu-card-badges">${badgesHTML}</div>` : ''}
+      </div>
       <div class="menu-card-body">
         <h3>${item.name}</h3>
-        <p class="weight">${item.weight || ''}</p>
+        <p class="desc">${description}</p>
+        <p class="weight">${weight}</p>
         <div class="menu-card-footer">
           <button class="add-button" id="add-btn-${item.id}" onclick="onAddButtonClick(${item.id})" aria-label="В корзину" style="display:${qty > 0 ? 'none' : 'inline-flex'}">
-           
             <span class="add-btn-price">${item.price} ₽</span>
           </button>
           <div class="add-controls" id="controls-${item.id}" style="display:${qty > 0 ? 'flex' : 'none'}">
@@ -189,7 +229,19 @@ function changeQty(id, delta) {
 }
 
 function onAddButtonClick(id) {
+  if (window.innerWidth <= 600) {
+    openProductPopup(id);
+    return;
+  }
   changeQty(id, 1);
+}
+
+function addCurrentPopupItem() {
+  if (!currentPopupItemId) return;
+  changeQty(currentPopupItemId, 1);
+  const qty = cart.find(c => c.id === currentPopupItemId)?.quantity || 0;
+  const qtyEl = document.getElementById('popupQty');
+  if (qtyEl) qtyEl.textContent = qty;
 }
 
 function refreshMenuCard(id) {
@@ -221,9 +273,18 @@ function openProductPopup(id) {
   currentPopupItemId = id;
   document.getElementById('popupImage').src = item.image_url || 'https://via.placeholder.com/400x300?text=No+Image';
   document.getElementById('popupName').textContent = item.name;
-  document.getElementById('popupPrice').textContent = `${item.price} ₽`;
-  document.getElementById('popupWeight').textContent = item.weight || '';
-  document.getElementById('popupDesc').textContent = item.description || '';
+  document.getElementById('popupWeight').textContent = item.weight || '250 г';
+  
+  const protein = item.protein ?? 15;
+  const fat = item.fat ?? 18;
+  const carbs = item.carbs ?? 24;
+  const calories = item.calories ?? 340;
+  document.getElementById('popupProtein').textContent = `${protein} г`;
+  document.getElementById('popupFat').textContent = `${fat} г`;
+  document.getElementById('popupCarbs').textContent = `${carbs} г`;
+  document.getElementById('popupCalories').textContent = `${calories} ккал`;
+  
+  document.getElementById('popupDesc').textContent = item.description || 'Нежный ролл с лососем, авокадо и хрустящим огурцом. Подаётся с соусом терияки.';
   const qty = cart.find(c => c.id === id)?.quantity || 0;
   document.getElementById('popupQty').textContent = qty;
   document.getElementById('productPopup').classList.add('open');

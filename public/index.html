@@ -84,14 +84,46 @@
       <div class="popup-content">
         <img id="popupImage" src="" alt="" />
         <div class="popup-details">
-          <h2 id="popupName"></h2>
-          <p id="popupPrice"></p>
-          <p id="popupWeight"></p>
-          <p id="popupDesc"></p>
-          <div class="popup-controls">
-            <button class="qty-btn" onclick="changeQtyPopup(-1)">−</button>
-            <span id="popupQty">0</span>
-            <button class="qty-btn" onclick="changeQtyPopup(1)">+</button>
+          <div class="popup-head">
+            <div>
+              <h2 id="popupName"></h2>
+              <p id="popupWeight" class="popup-weight"></p>
+            </div>
+          </div>
+
+          <p id="popupDesc" class="popup-description"></p>
+
+          <div class="popup-section">
+            <div class="popup-section-title">Пищевая ценность на 100 г</div>
+            <div class="popup-nutrition-grid">
+              <div class="nutrition-item">
+                <span class="nutrition-value" id="popupProtein">0 г</span>
+                <span class="nutrition-label">белки</span>
+              </div>
+              <div class="nutrition-item">
+                <span class="nutrition-value" id="popupFat">0 г</span>
+                <span class="nutrition-label">жиры</span>
+              </div>
+              <div class="nutrition-item">
+                <span class="nutrition-value" id="popupCarbs">0 г</span>
+                <span class="nutrition-label">углеводы</span>
+              </div>
+              <div class="nutrition-item">
+                <span class="nutrition-value" id="popupCalories">0 ккал</span>
+                <span class="nutrition-label">ккал</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="popup-actions">
+            <div class="popup-price-box">
+              <span class="popup-price" id="popupPrice">0 ₽</span>
+            </div>
+            <div class="popup-controls">
+              <button class="qty-btn" onclick="changeQtyPopup(-1)">−</button>
+              <span id="popupQty">0</span>
+              <button class="qty-btn" onclick="changeQtyPopup(1)">+</button>
+            </div>
           </div>
         </div>
       </div>

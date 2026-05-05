@@ -59,6 +59,46 @@ async function initDatabase() {
     console.error('Menu items weight column migration error:', e);
   }
 
+  // Add nutrition and flag columns if they don't exist
+  try {
+    const [columns] = await p.execute(`
+      SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
+      WHERE TABLE_NAME = 'menu_items' AND TABLE_SCHEMA = DATABASE()
+    `);
+    const columnNames = columns.map(c => c.COLUMN_NAME);
+
+    if (!columnNames.includes('protein')) {
+      await p.execute("ALTER TABLE menu_items ADD COLUMN protein DECIMAL(10,2) DEFAULT 0");
+      console.log('Added protein column');
+    }
+    if (!columnNames.includes('fat')) {
+      await p.execute("ALTER TABLE menu_items ADD COLUMN fat DECIMAL(10,2) DEFAULT 0");
+      console.log('Added fat column');
+    }
+    if (!columnNames.includes('carbs')) {
+      await p.execute("ALTER TABLE menu_items ADD COLUMN carbs DECIMAL(10,2) DEFAULT 0");
+      console.log('Added carbs column');
+    }
+    if (!columnNames.includes('calories')) {
+      await p.execute("ALTER TABLE menu_items ADD COLUMN calories DECIMAL(10,2) DEFAULT 0");
+      console.log('Added calories column');
+    }
+    if (!columnNames.includes('is_hit')) {
+      await p.execute("ALTER TABLE menu_items ADD COLUMN is_hit TINYINT DEFAULT 0");
+      console.log('Added is_hit column');
+    }
+    if (!columnNames.includes('is_spicy')) {
+      await p.execute("ALTER TABLE menu_items ADD COLUMN is_spicy TINYINT DEFAULT 0");
+      console.log('Added is_spicy column');
+    }
+    if (!columnNames.includes('is_new')) {
+      await p.execute("ALTER TABLE menu_items ADD COLUMN is_new TINYINT DEFAULT 0");
+      console.log('Added is_new column');
+    }
+  } catch (e) {
+    console.error('Menu items nutrition columns migration error:', e);
+  }
+
   await p.execute(`
     CREATE TABLE IF NOT EXISTS users (
       id INT AUTO_INCREMENT PRIMARY KEY,
