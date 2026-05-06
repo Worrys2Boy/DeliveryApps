@@ -4,7 +4,22 @@ let categories = [];
 let cart = [];
 let carouselIndex = 0;
 let currentUser = null;
+let modalCount = 0;
 const API = '';
+
+/* ===== Modal Scroll Management ===== */
+function openModal() {
+  modalCount++;
+  document.body.classList.add('no-scroll');
+}
+
+function closeModal() {
+  modalCount--;
+  if (modalCount <= 0) {
+    modalCount = 0;
+    document.body.classList.remove('no-scroll');
+  }
+}
 
 /* ===== Validation Functions ===== */
 function validatePhone(phone) {
@@ -141,7 +156,26 @@ async function loadCategories() {
     if (allBtn) {
       allBtn.onclick = () => filterCategory('all', allBtn);
     }
+    updateArrowVisibility();
+    bar.addEventListener('scroll', updateArrowVisibility);
+    window.addEventListener('resize', updateArrowVisibility);
   } catch (e) { console.error(e); }
+}
+
+function scrollCategories(direction) {
+  const bar = document.getElementById('categoriesBar');
+  const scrollAmount = 200; // Adjust as needed
+  bar.scrollBy({ left: direction * scrollAmount, behavior: 'smooth' });
+}
+
+function updateArrowVisibility() {
+  const bar = document.getElementById('categoriesBar');
+  const leftArrow = document.querySelector('.cat-arrow.left');
+  const rightArrow = document.querySelector('.cat-arrow.right');
+  if (leftArrow && rightArrow) {
+    leftArrow.style.display = bar.scrollLeft > 5 ? 'flex' : 'none';
+    rightArrow.style.display = bar.scrollLeft + bar.clientWidth < bar.scrollWidth - 5 ? 'flex' : 'none';
+  }
 }
 
 async function loadMenu() {
@@ -288,11 +322,13 @@ function openProductPopup(id) {
   const qty = cart.find(c => c.id === id)?.quantity || 0;
   document.getElementById('popupQty').textContent = qty;
   document.getElementById('productPopup').classList.add('open');
+  openModal();
 }
 
 function closeProductPopup() {
   document.getElementById('productPopup').classList.remove('open');
   currentPopupItemId = null;
+  closeModal();
 }
 
 function changeQtyPopup(delta) {
@@ -358,8 +394,16 @@ function toggleCart() {
     switchAuthTab('register');
     return;
   }
-  document.getElementById('cartOverlay').classList.toggle('open');
-  document.getElementById('cartPanel').classList.toggle('open');
+  const overlay = document.getElementById('cartOverlay');
+  const panel = document.getElementById('cartPanel');
+  const isOpening = !overlay.classList.contains('open');
+  overlay.classList.toggle('open');
+  panel.classList.toggle('open');
+  if (isOpening) {
+    openModal();
+  } else {
+    closeModal();
+  }
 }
 
 /* ===== Order Modal ===== */
@@ -371,9 +415,11 @@ function openOrderModal() {
   }
   if (cart.length === 0) return alert('Корзина пуста');
   document.getElementById('orderModal').classList.add('open');
+  openModal();
 }
 function closeOrderModal() {
   document.getElementById('orderModal').classList.remove('open');
+  closeModal();
 }
 
 /* ===== Address Suggestions ===== */
@@ -430,10 +476,12 @@ function handleAuthClick() {
 
 function openAuthModal() {
   document.getElementById('authModal').classList.add('open');
+  openModal();
 }
 
 function closeAuthModal() {
   document.getElementById('authModal').classList.remove('open');
+  closeModal();
 }
 
 function switchAuthTab(tab) {
@@ -521,10 +569,12 @@ function updateAuthUI() {
 function openProfileModal() {
   document.getElementById('profileModal').classList.add('open');
   loadUserOrders();
+  openModal();
 }
 
 function closeProfileModal() {
   document.getElementById('profileModal').classList.remove('open');
+  closeModal();
 }
 
 async function loadUserOrders() {
@@ -688,6 +738,7 @@ async function submitOrder() {
     document.getElementById('addressSuggest').style.display = 'none';
     closeOrderModal();
     document.getElementById('successModal').classList.add('open');
+    openModal();
     document.querySelectorAll('.qty-value').forEach(el => el.textContent = '0');
     // Перезагружаем заказы пользователя, если он авторизован
     if (currentUser) {
@@ -704,4 +755,5 @@ async function submitOrder() {
 
 function closeSuccessModal() {
   document.getElementById('successModal').classList.remove('open');
+  closeModal();
 }
