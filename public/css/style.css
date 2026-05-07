@@ -372,7 +372,7 @@ body.no-scroll {
   cursor: pointer;
 }
 .menu-card-image-container img {
-  border-radius: 0 0 14px 14px;
+  border-radius: 14px 14px 14px 14px;
 }
 .menu-card img {
   width: 100%;
@@ -1308,6 +1308,15 @@ tr:not(:last-child) td { border-bottom: 1px solid #f0f0f0; }
   }
   .header-address {
     display: none;
+  }
+  .menu-grid {
+    gap: 0px;
+  }
+  .container {
+    padding: 10px 0px 20px;
+  }
+  .section-title {
+    padding-left: 12px;
   }
   .price.theme-btn {
     display: inline-flex;
