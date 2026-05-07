@@ -199,6 +199,8 @@ function renderMenu(catId) {
     const qty = inCart ? inCart.quantity : 0;
     const description = item.description || 'Нежный ролл с лососем, авокадо и огурцом. Подаётся с соусом терияки.';
     const weight = item.weight || '250 г';
+    const price = Number(item.price);
+    const displayPrice = Number.isFinite(price) ? Math.round(price) : item.price;
     
     // Build badges for flags
     let badgesHTML = '';
@@ -212,12 +214,17 @@ function renderMenu(catId) {
         ${badgesHTML ? `<div class="menu-card-badges">${badgesHTML}</div>` : ''}
       </div>
       <div class="menu-card-body">
-        <h3>${item.name}</h3>
+        <div class="menu-card-header">
+          <h3>${item.name}</h3>
+          <p class="weight">${weight}</p>
+        </div>
         <p class="desc">${description}</p>
-        <p class="weight">${weight}</p>
         <div class="menu-card-footer">
+          <span class="price" id="price-${item.id}">${displayPrice} ₽</span>
           <button class="add-button" id="add-btn-${item.id}" onclick="onAddButtonClick(${item.id})" aria-label="В корзину" style="display:${qty > 0 ? 'none' : 'inline-flex'}">
-            <span class="add-btn-price">${item.price} ₽</span>
+            <span class="add-btn-price">${displayPrice} ₽ </span>
+            <span class="add-btn-plus"><svg xmlns="http://www.w3.org/2000/svg" height="20px" viewBox="0 -960 960 960" width="20px" fill="#000000"><path d="M444-444H240v-72h204v-204h72v204h204v72H516v204h-72v-204Z"/></svg></span>
+            <span class="add-btn-text">В корзину</span>
           </button>
           <div class="add-controls" id="controls-${item.id}" style="display:${qty > 0 ? 'flex' : 'none'}">
             <button class="qty-btn" onclick="changeQty(${item.id}, -1)">−</button>
@@ -319,6 +326,9 @@ function openProductPopup(id) {
   document.getElementById('popupCalories').textContent = `${calories} ккал`;
   
   document.getElementById('popupDesc').textContent = item.description || 'Нежный ролл с лососем, авокадо и хрустящим огурцом. Подаётся с соусом терияки.';
+  const price = Number(item.price);
+  const displayPrice = Number.isFinite(price) ? Math.round(price) : item.price;
+  document.getElementById('popupPrice').textContent = `${displayPrice} ₽`;
   const qty = cart.find(c => c.id === id)?.quantity || 0;
   document.getElementById('popupQty').textContent = qty;
   document.getElementById('productPopup').classList.add('open');
@@ -560,7 +570,7 @@ function logoutUser() {
 function updateAuthUI() {
   const btn = document.getElementById('authBtn');
   if (currentUser) {
-    btn.textContent = 'Мои заказы';
+    btn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 -960 960 960" width="24px" fill="#000000"><path d="M367-527q-47-47-47-113t47-113q47-47 113-47t113 47q47 47 47 113t-47 113q-47 47-113 47t-113-47ZM160-160v-112q0-34 17.5-62.5T224-378q62-31 126-46.5T480-440q66 0 130 15.5T736-378q29 15 46.5 43.5T800-272v112H160Zm80-80h480v-32q0-11-5.5-20T700-306q-54-27-109-40.5T480-360q-56 0-111 13.5T260-306q-9 5-14.5 14t-5.5 20v32Zm296.5-343.5Q560-607 560-640t-23.5-56.5Q513-720 480-720t-56.5 23.5Q400-673 4₀₀₋₆₄₀t₂₃.₅ ₅₆.₅Q₄₄₇₋₅₆₀ ₄₈₀₋₅₆₀t₅₆.⁵₋₂³.⁵ZM₄₈₀₋₆⁴⁰Zm₀ ⁴⁰⁰Z"/></svg>`;
   } else {
     btn.textContent = 'Войти';
   }
