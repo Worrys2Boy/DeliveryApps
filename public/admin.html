@@ -10,13 +10,17 @@
   <div class="login-overlay" id="loginOverlay">
     <div class="login-box">
       <h2>🔐 Вход в админ панель</h2>
+      <input type="text" id="loginInput" placeholder="Логин" onkeydown="if(event.key==='Enter')doLogin()" />
       <input type="password" id="loginPassword" placeholder="Пароль" onkeydown="if(event.key==='Enter')doLogin()" />
       <button onclick="doLogin()">Войти</button>
     </div>
   </div>
 
   <header class="admin-header">
-    <div class="logo">📋 Админ панель — Заказы</div>
+    <div>
+      <div class="logo">📋 Админ панель — Заказы</div>
+      <div class="admin-city">Город: <span id="adminCityLabel">—</span></div>
+    </div>
     <div>
       <a href="/">На сайт</a>
       <a href="/owner.html">Панель владельца</a>

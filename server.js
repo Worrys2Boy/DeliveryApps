@@ -49,19 +49,22 @@ function requireAdmin(req, res, next) {
     return res.status(401).json({ error: 'Token expired' });
   }
   req.adminType = session.type;
+  req.adminCity = session.city || null;
   next();
 }
 
 // Login endpoints
 app.post('/api/admin/login', (req, res) => {
-  const { password } = req.body;
-  if (password === process.env.ADMIN_PASSWORD) {
-    const token = Math.random().toString(36).substring(2) + Date.now().toString(36);
-    adminTokens.set(token, { type: 'admin', expires: Date.now() + 24 * 60 * 60 * 1000 }); // 24 hours
-    res.json({ token, type: 'admin' });
-  } else {
-    res.status(401).json({ error: 'Invalid password' });
+  const { login, password } = req.body;
+  if (!login || !password) return res.status(400).json({ error: 'Укажите логин и пароль' });
+  const account = findAdminAccount(login);
+  if (!account || account.password !== password) {
+    return res.status(401).json({ error: 'Неверный логин или пароль' });
   }
+
+  const token = Math.random().toString(36).substring(2) + Date.now().toString(36);
+  adminTokens.set(token, { type: 'admin', city: account.city, expires: Date.now() + 24 * 60 * 60 * 1000 }); // 24 hours
+  res.json({ token, type: 'admin', city: account.city });
 });
 
 app.post('/api/owner/login', (req, res) => {
@@ -120,7 +123,30 @@ const STREETS = [
   'ул. Сретенка', 'ул. Рождественка', 'ул. Кузнецкий мост'
 ];
 
-const CITIES = ['Бирск'];
+const CITIES = ['Бирск', 'Уфа', 'Орск'];
+
+const ADMIN_ACCOUNTS = {
+  [process.env.ADMIN_BIRSK_LOGIN || 'birsk']: {
+    password: process.env.ADMIN_BIRSK_PASSWORD || process.env.ADMIN_PASSWORD || 'birsk123',
+    city: 'Бирск'
+  },
+  [process.env.ADMIN_UFA_LOGIN || 'ufa']: {
+    password: process.env.ADMIN_UFA_PASSWORD || process.env.ADMIN_PASSWORD || 'ufa123',
+    city: 'Уфа'
+  },
+  [process.env.ADMIN_ORSK_LOGIN || 'orsk']: {
+    password: process.env.ADMIN_ORSK_PASSWORD || process.env.ADMIN_PASSWORD || 'orsk123',
+    city: 'Орск'
+  }
+};
+
+function findAdminAccount(login) {
+  if (!login) return null;
+  const normalized = String(login).trim().toLowerCase();
+  const accountKey = Object.keys(ADMIN_ACCOUNTS).find(key => key.toLowerCase() === normalized);
+  if (accountKey) return ADMIN_ACCOUNTS[accountKey];
+  return Object.values(ADMIN_ACCOUNTS).find(acc => acc.city.toLowerCase() === normalized) || null;
+}
 
 // API Routes
 
@@ -131,8 +157,9 @@ app.get('/api/captcha', (req, res) => {
 
 // Address suggestions via DaData
 app.post('/api/address-suggest', async (req, res) => {
-  const { query } = req.body;
+  const { query, city } = req.body;
   if (!query || query.length < 2) return res.json([]);
+  const selectedCity = city && CITIES.includes(city) ? city : DEFAULT_CITY;
 
   const apiKey = process.env.DADATA_API_KEY;
   const sanitizedQuery = query.replace(/\b(?:г(?:ород)?\.?\s*)[^,]+,?/gi, '').trim() || query;
@@ -159,7 +186,7 @@ app.post('/api/address-suggest', async (req, res) => {
         query: sanitizedQuery,
         count: 8,
         language: 'ru',
-        locations: [{ city: DEFAULT_CITY }]
+        locations: [{ city: selectedCity }]
       })
     });
 
@@ -192,8 +219,9 @@ app.post('/api/address-suggest', async (req, res) => {
 
 // Validate address via DaData
 app.post('/api/validate-address', async (req, res) => {
-  const { address } = req.body;
+  const { address, city } = req.body;
   if (!address || address.length < 5) return res.json({ valid: false, error: 'Адрес слишком короткий' });
+  const selectedCity = city && CITIES.includes(city) ? city : DEFAULT_CITY;
 
   const apiKey = process.env.DADATA_API_KEY;
   if (!apiKey) {
@@ -223,9 +251,9 @@ app.post('/api/validate-address', async (req, res) => {
       return res.json({ valid: false, error: 'Адрес не найден или некорректный' });
     }
 
-    // Check if city is DEFAULT_CITY
-    if (cleaned.city !== DEFAULT_CITY && cleaned.settlement !== DEFAULT_CITY) {
-      return res.json({ valid: false, error: `Доставка только в ${DEFAULT_CITY}` });
+    // Check if city is selectedCity
+    if (cleaned.city !== selectedCity && cleaned.settlement !== selectedCity) {
+      return res.json({ valid: false, error: `Доставка только в ${selectedCity}` });
     }
 
     // Build cleaned address without city/region
@@ -445,11 +473,16 @@ function validateAddress(address) {
 
 // Create order
 app.post('/api/orders', async (req, res) => {
-  const { customer_name, phone, address, comment, items, captcha_token, captcha_answer } = req.body;
+  const { customer_name, phone, city, address, comment, items, captcha_token, captcha_answer } = req.body;
   const userId = req.headers['x-user-id'] || null; // Optional user id
   const normalizedPhone = normalizePhone(phone);
+  const selectedCity = String(city || '').trim();
   const rawAddress = String(address || '').trim();
   
+  if (!selectedCity || !CITIES.includes(selectedCity)) {
+    return res.status(400).json({ error: 'Выберите корректный город доставки' });
+  }
+
   // Проверяем капчу первой
   if (!captcha_token || !captcha_answer) return res.status(400).json({ error: 'Заполните проверку на робота' });
   if (!verifyCaptcha(captcha_token, captcha_answer)) {
@@ -474,9 +507,14 @@ app.post('/api/orders', async (req, res) => {
   const total = items.reduce((s, i) => s + i.price * i.quantity, 0);
   const createdAt = new Date(Date.now() + 5 * 60 * 60 * 1000).toISOString().slice(0, 19).replace('T', ' ');
 
+  const [[{ nextNumber }]] = await pool.execute(
+    'SELECT COALESCE(MAX(city_order_number), 0) + 1 AS nextNumber FROM orders WHERE city = ?',
+    [selectedCity]
+  );
+
   const [orderRes] = await pool.execute(
-    'INSERT INTO orders (user_id, customer_name, phone, address, comment, total_price, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
-    [userId, customer_name, normalizedPhone, formattedAddress, comment || '', total, createdAt]
+    'INSERT INTO orders (user_id, customer_name, phone, city, city_order_number, address, comment, total_price, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    [userId, customer_name, normalizedPhone, selectedCity, nextNumber, formattedAddress, comment || '', total, createdAt]
   );
   const orderId = orderRes.insertId;
 
@@ -492,6 +530,8 @@ app.post('/api/orders', async (req, res) => {
     id: orderId,
     customer_name,
     phone: normalizedPhone,
+    city: selectedCity,
+    city_order_number: nextNumber,
     address: formattedAddress,
     comment: comment || '',
     total_price: total,
@@ -515,7 +555,15 @@ app.post('/api/orders', async (req, res) => {
 // Get orders (admin)
 app.get('/api/orders', requireAdmin, async (req, res) => {
   const pool = await getPool();
-  const [orders] = await pool.execute('SELECT * FROM orders ORDER BY created_at DESC');
+  let query = 'SELECT * FROM orders';
+  const params = [];
+  if (req.adminType === 'admin' && req.adminCity) {
+    query += ' WHERE city = ?';
+    params.push(req.adminCity);
+  }
+  query += ' ORDER BY city_order_number DESC, created_at DESC';
+
+  const [orders] = await pool.execute(query, params);
   const [items] = await pool.execute(`
     SELECT oi.*, m.name as item_name
     FROM order_items oi
@@ -547,7 +595,13 @@ app.delete('/api/orders/:id', requireAdmin, async (req, res) => {
 // Export orders to Excel
 app.get('/api/orders/export/excel', requireAdmin, async (req, res) => {
   const pool = await getPool();
-  const [orders] = await pool.execute('SELECT * FROM orders ORDER BY created_at DESC');
+  let filter = '';
+  const filterParams = [];
+  if (req.adminType === 'admin' && req.adminCity) {
+    filter = ' WHERE city = ?';
+    filterParams.push(req.adminCity);
+  }
+  const [orders] = await pool.execute(`SELECT * FROM orders${filter} ORDER BY city_order_number DESC, created_at DESC`, filterParams);
   const [items] = await pool.execute(`
     SELECT oi.*, m.name as item_name
     FROM order_items oi
@@ -555,13 +609,13 @@ app.get('/api/orders/export/excel', requireAdmin, async (req, res) => {
   `);
 
   const wsData = [
-    ['ID', 'Имя', 'Телефон', 'Адрес', 'Комментарий', 'Сумма', 'Статус', 'Дата', 'Позиции']
+    ['Номер', 'ID', 'Имя', 'Телефон', 'Адрес', 'Комментарий', 'Сумма', 'Статус', 'Дата', 'Позиции']
   ];
   for (const o of orders) {
     const orderItems = items.filter(i => i.order_id === o.id).map(i => `${i.item_name} x${i.quantity}`).join(', ');
     const statusMap = { new: 'Новый', accepted: 'Принят', ready: 'Готов', cancelled: 'Отменен', fake: 'Ложный' };
     wsData.push([
-      o.id, o.customer_name, o.phone, o.address, o.comment || '', o.total_price,
+      o.city_order_number || o.id, o.id, o.customer_name, o.phone, o.address, o.comment || '', o.total_price,
       statusMap[o.status] || o.status, o.created_at, orderItems
     ]);
   }
@@ -577,7 +631,13 @@ app.get('/api/orders/export/excel', requireAdmin, async (req, res) => {
 // Export orders to JSON
 app.get('/api/orders/export/json', requireAdmin, async (req, res) => {
   const pool = await getPool();
-  const [orders] = await pool.execute('SELECT * FROM orders ORDER BY created_at DESC');
+  let filter = '';
+  const filterParams = [];
+  if (req.adminType === 'admin' && req.adminCity) {
+    filter = ' WHERE city = ?';
+    filterParams.push(req.adminCity);
+  }
+  const [orders] = await pool.execute(`SELECT * FROM orders${filter} ORDER BY city_order_number DESC, created_at DESC`, filterParams);
   const [items] = await pool.execute(`
     SELECT oi.*, m.name as item_name
     FROM order_items oi
@@ -592,10 +652,16 @@ app.get('/api/orders/export/json', requireAdmin, async (req, res) => {
 // Dashboard stats
 app.get('/api/stats', requireAdmin, async (req, res) => {
   const pool = await getPool();
-  const [[total]] = await pool.execute('SELECT COUNT(*) as c FROM orders');
-  const [[today]] = await pool.execute('SELECT COUNT(*) as c FROM orders WHERE DATE(created_at) = CURDATE()');
-  const [[revenue]] = await pool.execute('SELECT COALESCE(SUM(total_price),0) as s FROM orders WHERE status IN ("accepted","ready")');
-  const [[revenueToday]] = await pool.execute('SELECT COALESCE(SUM(total_price),0) as s FROM orders WHERE status IN ("accepted","ready") AND DATE(created_at) = CURDATE()');
+  let filter = '';
+  const filterParams = [];
+  if (req.adminType === 'admin' && req.adminCity) {
+    filter = ' AND city = ?';
+    filterParams.push(req.adminCity);
+  }
+  const [[total]] = await pool.execute(`SELECT COUNT(*) as c FROM orders WHERE 1=1${filter}`, filterParams);
+  const [[today]] = await pool.execute(`SELECT COUNT(*) as c FROM orders WHERE DATE(created_at) = CURDATE()${filter}`, filterParams);
+  const [[revenue]] = await pool.execute(`SELECT COALESCE(SUM(total_price),0) as s FROM orders WHERE status IN ("accepted","ready")${filter}`, filterParams);
+  const [[revenueToday]] = await pool.execute(`SELECT COALESCE(SUM(total_price),0) as s FROM orders WHERE status IN ("accepted","ready") AND DATE(created_at) = CURDATE()${filter}`, filterParams);
   res.json({
     totalOrders: total.c,
     todayOrders: today.c,

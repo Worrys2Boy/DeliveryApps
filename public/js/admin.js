@@ -5,23 +5,34 @@ let autoRefreshInterval = null;
 
 // Авторизация
 async function doLogin() {
-  const pwd = document.getElementById('loginPassword').value;
+  const login = document.getElementById('loginInput').value.trim();
+  const password = document.getElementById('loginPassword').value;
+  if (!login || !password) return alert('Укажите логин и пароль');
+
   try {
     const res = await fetch(`${API}/api/admin/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ password: pwd })
+      body: JSON.stringify({ login, password })
     });
     if (res.ok) {
       const data = await res.json();
       localStorage.setItem('admin_token', data.token);
       localStorage.setItem('admin_type', data.type);
+      const city = typeof data.city === 'string' && data.city !== 'undefined' ? data.city : null;
+      if (city) {
+        localStorage.setItem('admin_city', city);
+      } else {
+        localStorage.removeItem('admin_city');
+      }
       console.log('✓ Login successful, starting auto-refresh...');
       document.getElementById('loginOverlay').style.display = 'none';
+      updateAdminUI();
       init();
       startAutoRefresh();
     } else {
-      alert('Неверный пароль');
+      const error = await res.json().catch(() => null);
+      alert(error?.error || 'Неверный логин или пароль');
     }
   } catch (e) {
     alert('Ошибка сети');
@@ -39,8 +50,18 @@ function logout() {
   if (autoRefreshInterval) clearInterval(autoRefreshInterval);
   localStorage.removeItem('admin_token');
   localStorage.removeItem('admin_type');
+  localStorage.removeItem('admin_city');
   console.log('✗ Logged out, auto-refresh stopped');
   location.reload();
+}
+
+function updateAdminUI() {
+  const cityLabel = document.getElementById('adminCityLabel');
+  if (cityLabel) {
+    let city = localStorage.getItem('admin_city');
+    if (!city || city === 'undefined') city = '—';
+    cityLabel.textContent = city;
+  }
 }
 
 /* ===== Init ===== */
@@ -49,6 +70,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (localStorage.getItem('admin_token')) {
     console.log('✓ Admin session restored from localStorage');
     document.getElementById('loginOverlay').style.display = 'none';
+    updateAdminUI();
     init();
     startAutoRefresh();
   }
@@ -124,7 +146,7 @@ function renderOrders() {
       <article class="order-card">
         <div class="order-card-header">
           <div>
-            <div class="order-id">Заказ #${o.id}</div>
+            <div class="order-id">Заказ #${o.city_order_number || o.id}</div>
             <div class="order-date">${new Date(o.created_at).toLocaleString('ru-RU', { timeZone: 'Asia/Yekaterinburg' })}</div>
           </div>
           <span class="badge ${o.status}">${statusMap[o.status] || o.status}</span>
@@ -132,6 +154,7 @@ function renderOrders() {
         <div class="order-card-body">
           <div class="order-card-row"><span>Клиент</span><strong>${o.customer_name}</strong></div>
           <div class="order-card-row"><span>Телефон</span><strong>${o.phone}</strong></div>
+          <div class="order-card-row"><span>Город</span><strong>${o.city || '-'}</strong></div>
           <div class="order-card-row"><span>Адрес</span><strong>${o.address}</strong></div>
           <div class="order-card-row"><span>Комментарий</span><strong>${o.comment || '-'}</strong></div>
           <div class="order-card-row"><span>Сумма</span><strong>${o.total_price} ₽</strong></div>

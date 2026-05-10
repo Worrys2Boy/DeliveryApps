@@ -13,11 +13,17 @@
   <header class="header">
     <div class="page-inner header-inner">
       <div class="header-left">
+        <button class="burger-btn" onclick="toggleMobileNav()" aria-label="Открыть меню">
+          <svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 -960 960 960" width="24px" fill="#000000"><path d="M120-240v-80h720v80H120Zm0-200v-80h720v80H120Zm0-200v-80h720v80H120Z"/></svg>
+        </button>
         <div class="logo"> Суши<span>&</span>Пицца</div>
         <div class="header-address">
           <div class="header-address__location">
-            <span class="header-address__icon"><svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 -960 960 960" width="24px" fill="#EA3323"><path d="M536.5-503.5Q560-527 560-560t-23.5-56.5Q513-640 480-640t-56.5 23.5Q400-593 400-560t23.5 56.5Q447-480 480-480t56.5-23.5ZM480-186q122-112 181-203.5T720-552q0-109-69.5-178.5T480-800q-101 0-170.5 69.5T240-552q0 71 59 162.5T480-186Zm0 106Q319-217 239.5-334.5T160-552q0-150 96.5-239T480-880q127 0 223.5 89T800-552q0 100-79.5 217.5T480-80Zm0-480Z"/></svg></span>
-            <span class="header-address__text">Акбулак Кирова 15</span>
+            <span class="header-address__icon"><svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 -960 960 960" width="24px" fill="#EA3323"><path d="M536.5-503.5Q560-527 560-560t-23.5-56.5Q513-640 480-640t-56.5 23.5Q400-593 400-560t23.5 56.5Q447-480 480-480t56.5-23.5ZM480-186q122-112 181-203.5T720-552q0-109-69.5-178.5T480-800q-101 0-170.5 69.5T240-552q0 71 59 162.5T480-186Zm0 106Q319-217 239.5-334.5T160-552q0-150 96.5-239T480-880q127 0 223.5 89T800-552q0 100-79.5 217.5T480-80Zm0-480Z"/></svg></span>            <select id="headerCitySelect" class="header-city-select">
+              <option value="Бирск">Бирск</option>
+              <option value="Уфа">Уфа</option>
+              <option value="Орск">Орск</option>
+            </select>
           </div>
           <a href="tel:+79990000000" class="header-address__phone">+7 (999) 000-00-00</a>
         </div>
@@ -30,6 +36,25 @@
       </div>
     </div>
   </header>
+
+  <div class="mobile-nav-overlay" id="mobileNavOverlay" onclick="closeMobileNav()"></div>
+  <nav class="mobile-nav" id="mobileNav" aria-label="Мобильная навигация">
+    <button class="mobile-nav-close" onclick="closeMobileNav()" aria-label="Закрыть меню">×</button>
+    <div class="mobile-nav-title">СушиПицца</div>
+    <div class="mobile-nav-list">
+      <a href="#" onclick="closeMobileNav()">О нас</a>
+      <a href="#" onclick="closeMobileNav()">Условия Доставки</a>
+      <a href="#" onclick="closeMobileNav()">Бонусы</a>
+      <a href="#" onclick="closeMobileNav()">Отзывы и предложения</a>
+    </div>
+    <div class="mobile-nav-contact">
+      <div class="mobile-nav-contact-title">Связаться с нами</div>
+      <a href="tel:+70000000000">+7 (000) 000-00-00</a>
+      <a href="https://vk.com/name" target="_blank" rel="noreferrer">@username</a>
+      <a href="https://t.me/name" target="_blank" rel="noreferrer">@username</a>
+      <a href="mailto:username@name.na">username@name.na</a>
+    </div>
+  </nav>
 
   <!-- Mobile floating cart button -->
   <button class="cart-btn-mobile" onclick="toggleCart()">
@@ -156,6 +181,14 @@
       <div class="form-group">
         <label>Телефон</label>
         <input type="tel" id="orderPhone" placeholder="79990000000" maxlength="11" />
+      </div>
+      <div class="form-group">
+        <label>Город доставки</label>
+        <select id="orderCity">
+          <option value="Бирск">Бирск</option>
+          <option value="Уфа">Уфа</option>
+          <option value="Орск">Орск</option>
+        </select>
       </div>
       <div class="form-group" style="position:relative">
         <label>Адрес доставки</label>

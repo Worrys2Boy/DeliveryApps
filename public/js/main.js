@@ -6,6 +6,24 @@ let carouselIndex = 0;
 let currentUser = null;
 let modalCount = 0;
 const API = '';
+const AVAILABLE_CITIES = ['Бирск', 'Уфа', 'Орск'];
+
+/* ===== Cart Persistence ===== */
+function saveCart() {
+  localStorage.setItem('cart', JSON.stringify(cart));
+}
+
+function loadCart() {
+  const saved = localStorage.getItem('cart');
+  if (saved) {
+    try {
+      cart = JSON.parse(saved);
+    } catch (e) {
+      console.error('Ошибка при загрузке корзины:', e);
+      cart = [];
+    }
+  }
+}
 
 /* ===== Modal Scroll Management ===== */
 function openModal() {
@@ -18,6 +36,42 @@ function closeModal() {
   if (modalCount <= 0) {
     modalCount = 0;
     document.body.classList.remove('no-scroll');
+  }
+}
+
+function openMobileNav() {
+  document.getElementById('mobileNav').classList.add('open');
+  document.getElementById('mobileNavOverlay').classList.add('open');
+  document.body.classList.add('no-scroll');
+}
+
+function closeMobileNav() {
+  document.getElementById('mobileNav').classList.remove('open');
+  document.getElementById('mobileNavOverlay').classList.remove('open');
+  document.body.classList.remove('no-scroll');
+}
+
+/* ===== Header City Select ===== */
+function initHeaderCitySelect() {
+  const headerCitySelect = document.getElementById('headerCitySelect');
+  if (!headerCitySelect) return;
+  
+  // Загружаем сохранённый город
+  const savedCity = localStorage.getItem('selectedCity') || AVAILABLE_CITIES[0];
+  headerCitySelect.value = savedCity;
+  
+  // Сохраняем при изменении
+  headerCitySelect.addEventListener('change', (e) => {
+    localStorage.setItem('selectedCity', e.target.value);
+  });
+}
+
+function toggleMobileNav() {
+  const nav = document.getElementById('mobileNav');
+  if (nav.classList.contains('open')) {
+    closeMobileNav();
+  } else {
+    openMobileNav();
   }
 }
 
@@ -50,6 +104,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   await loadMenu();
   initAddressSuggest();
   refreshCaptcha();
+  loadCart(); // Загружаем корзину из localStorage
+  updateCartUI(); // Обновляем UI корзины после загрузки
+  
+  // Инициализация выбора города в header
+  initHeaderCitySelect();
   
   // Валидация телефона при оформлении заказа
   const phoneInput = document.getElementById('orderPhone');
@@ -267,6 +326,7 @@ function changeQty(id, delta) {
   }
   updateCartUI();
   refreshMenuCard(id);
+  saveCart(); // Сохраняем корзину
 }
 
 function onAddButtonClick(id) {
@@ -283,6 +343,7 @@ function addCurrentPopupItem() {
   const qty = cart.find(c => c.id === currentPopupItemId)?.quantity || 0;
   const qtyEl = document.getElementById('popupQty');
   if (qtyEl) qtyEl.textContent = qty;
+  saveCart(); // Сохраняем корзину
 }
 
 function refreshMenuCard(id) {
@@ -391,11 +452,13 @@ function changeCartQty(id, delta) {
   }
   updateCartUI();
   refreshMenuCard(id);
+  saveCart(); // Сохраняем корзину
 }
 function removeCartItem(id) {
   cart = cart.filter(c => c.id !== id);
   updateCartUI();
   refreshMenuCard(id);
+  saveCart(); // Сохраняем корзину
 }
 
 function toggleCart() {
@@ -426,6 +489,16 @@ function openOrderModal() {
   if (cart.length === 0) return alert('Корзина пуста');
   document.getElementById('orderModal').classList.add('open');
   openModal();
+  const citySelect = document.getElementById('orderCity');
+  if (citySelect) {
+    const savedCity = localStorage.getItem('selectedCity') || AVAILABLE_CITIES[0];
+    citySelect.value = savedCity;
+  }
+  // Заполняем телефон по умолчанию из данных пользователя и делаем поле readonly
+  if (currentUser && currentUser.phone) {
+    document.getElementById('orderPhone').value = currentUser.phone;
+    document.getElementById('orderPhone').readOnly = true;
+  }
 }
 function closeOrderModal() {
   document.getElementById('orderModal').classList.remove('open');
@@ -446,7 +519,7 @@ function initAddressSuggest() {
         const res = await fetch(`${API}/api/address-suggest`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ query: val })
+          body: JSON.stringify({ query: val, city: document.getElementById('orderCity')?.value || AVAILABLE_CITIES[0] })
         });
         const list = await res.json();
         if (list.length === 0) { box.style.display = 'none'; return; }
@@ -618,7 +691,7 @@ function renderUserOrders(orders) {
       ${orders.map(o => `
         <div class="order-card">
           <div class="order-header">
-            <span class="order-id">Заказ #${o.id}</span>
+            <span class="order-id">Заказ #${o.city_order_number || o.id}</span>
             <span class="order-status badge ${getStatusClass(o.status)}">${getStatusText(o.status)}</span>
           </div>
           <div class="order-details">
@@ -678,12 +751,14 @@ async function submitOrder() {
   }
   const name = document.getElementById('orderName').value.trim();
   const phone = document.getElementById('orderPhone').value.trim();
+  const city = document.getElementById('orderCity')?.value;
   const addressStr = document.getElementById('orderAddress').value.trim();
   const comment = document.getElementById('orderComment').value.trim();
   const captchaToken = document.getElementById('captchaToken').value;
   const captchaAnswer = document.getElementById('captchaAnswer').value.trim();
 
-  if (!name || !phone || !addressStr) return alert('Заполните все обязательные поля');
+  if (!name || !phone || !city || !addressStr) return alert('Заполните все обязательные поля');
+  if (!AVAILABLE_CITIES.includes(city)) return alert('Выберите корректный город доставки');
   
   // Валидация номера телефона
   const phoneValidation = validatePhone(phone);
@@ -699,7 +774,7 @@ async function submitOrder() {
     const res = await fetch(`${API}/api/validate-address`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ address: addressStr })
+      body: JSON.stringify({ address: addressStr, city })
     });
     const data = await res.json();
     if (!data.valid) return alert('Ошибка адреса: ' + data.error);
@@ -729,6 +804,7 @@ async function submitOrder() {
       body: JSON.stringify({
         customer_name: name,
         phone,
+        city,
         address,
         comment,
         captcha_token: captchaToken,
@@ -739,6 +815,7 @@ async function submitOrder() {
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Ошибка');
     cart = [];
+    saveCart(); // Сохраняем пустую корзину после заказа
     updateCartUI();
     // Очищаем поля формы
     document.getElementById('orderName').value = '';

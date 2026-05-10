@@ -136,6 +136,8 @@ async function initDatabase() {
       user_id INT,
       customer_name VARCHAR(255) NOT NULL,
       phone VARCHAR(50) NOT NULL,
+      city VARCHAR(100) NOT NULL DEFAULT '',
+      city_order_number INT NOT NULL DEFAULT 1,
       address VARCHAR(500) NOT NULL,
       comment TEXT,
       total_price DECIMAL(10,2) NOT NULL,
@@ -144,6 +146,36 @@ async function initDatabase() {
       FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
     )
   `);
+
+  try {
+    const [orderColumns] = await p.execute(`
+      SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
+      WHERE TABLE_NAME = 'orders' AND TABLE_SCHEMA = DATABASE()
+    `);
+    const orderColumnNames = orderColumns.map(c => c.COLUMN_NAME);
+    if (!orderColumnNames.includes('city')) {
+      await p.execute("ALTER TABLE orders ADD COLUMN city VARCHAR(100) NOT NULL DEFAULT ''");
+    }
+    if (!orderColumnNames.includes('city_order_number')) {
+      await p.execute('ALTER TABLE orders ADD COLUMN city_order_number INT NOT NULL DEFAULT 1');
+    }
+
+    // Rebuild city-specific order numbers for existing rows, ordered by city and creation time
+    await p.execute('SET @current_city = ""');
+    await p.execute('SET @city_seq = 0');
+    await p.execute(`
+      UPDATE orders o
+      JOIN (
+        SELECT id, city
+        FROM orders
+        ORDER BY city, created_at
+      ) sorted ON o.id = sorted.id
+      SET o.city_order_number = IF(@current_city = sorted.city, @city_seq := @city_seq + 1, @city_seq := 1),
+          @current_city := sorted.city
+    `);
+  } catch (e) {
+    console.error('Orders table migration error:', e);
+  }
 
   await p.execute(`
     CREATE TABLE IF NOT EXISTS order_items (

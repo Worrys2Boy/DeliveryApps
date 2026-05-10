@@ -553,5 +553,168 @@
         "price": "580.00"
       }
     ]
+  },
+  {
+    "id": 1,
+    "customer_name": "ыва",
+    "phone": "77777777777",
+    "address": "ываываыаываыаыва",
+    "comment": "ыва",
+    "total_price": 1450,
+    "status": "new",
+    "created_at": "2026-05-08T22:49:28.786Z",
+    "items": [
+      {
+        "menu_item_id": 7,
+        "quantity": 1,
+        "price": "410.00"
+      },
+      {
+        "menu_item_id": 2,
+        "quantity": 2,
+        "price": "520.00"
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "customer_name": "арапр",
+    "phone": "77777777777",
+    "address": "апрапр",
+    "comment": "апрапр",
+    "total_price": 3880,
+    "status": "new",
+    "created_at": "2026-05-10T22:32:42.260Z",
+    "items": [
+      {
+        "menu_item_id": 3,
+        "quantity": 2,
+        "price": "580.00"
+      },
+      {
+        "menu_item_id": 10,
+        "quantity": 1,
+        "price": "120.00"
+      },
+      {
+        "menu_item_id": 2,
+        "quantity": 5,
+        "price": "520.00"
+      }
+    ]
+  },
+  {
+    "id": 3,
+    "customer_name": "dfgdfg",
+    "phone": "77777777777",
+    "address": "ыпвапвапвап",
+    "comment": "dgdg",
+    "total_price": 840,
+    "status": "new",
+    "created_at": "2026-05-10T22:39:24.228Z",
+    "items": [
+      {
+        "menu_item_id": 4,
+        "quantity": 2,
+        "price": "420.00"
+      }
+    ]
+  },
+  {
+    "id": 4,
+    "customer_name": "dfgdfg",
+    "phone": "77777777777",
+    "city": "Бирск",
+    "address": "вапвап",
+    "comment": "dfgdfg",
+    "total_price": 1740,
+    "status": "new",
+    "created_at": "2026-05-10T22:42:11.630Z",
+    "items": [
+      {
+        "menu_item_id": 3,
+        "quantity": 3,
+        "price": "580.00"
+      }
+    ]
+  },
+  {
+    "id": 5,
+    "customer_name": "апрапр",
+    "phone": "77777777777",
+    "city": "Орск",
+    "address": "апрапр",
+    "comment": "апрпар",
+    "total_price": 1560,
+    "status": "new",
+    "created_at": "2026-05-10T22:42:46.396Z",
+    "items": [
+      {
+        "menu_item_id": 2,
+        "quantity": 3,
+        "price": "520.00"
+      }
+    ]
+  },
+  {
+    "id": 6,
+    "customer_name": "Брск",
+    "phone": "77777777777",
+    "city": "Бирск",
+    "address": "вапвап",
+    "comment": "вапвап",
+    "total_price": 420,
+    "status": "new",
+    "created_at": "2026-05-10T22:51:24.504Z",
+    "items": [
+      {
+        "menu_item_id": 4,
+        "quantity": 1,
+        "price": "420.00"
+      }
+    ]
+  },
+  {
+    "id": 7,
+    "customer_name": "orsk",
+    "phone": "77777777777",
+    "city": "Орск",
+    "city_order_number": 2,
+    "address": "ываыва",
+    "comment": "ывавыа",
+    "total_price": 1620,
+    "status": "new",
+    "created_at": "2026-05-10T22:52:08.399Z",
+    "items": [
+      {
+        "menu_item_id": 3,
+        "quantity": 1,
+        "price": "580.00"
+      },
+      {
+        "menu_item_id": 2,
+        "quantity": 2,
+        "price": "520.00"
+      }
+    ]
+  },
+  {
+    "id": 8,
+    "customer_name": "dfsd",
+    "phone": "77777777777",
+    "city": "Бирск",
+    "city_order_number": 2,
+    "address": "ыпыва",
+    "comment": "ываыва",
+    "total_price": 520,
+    "status": "new",
+    "created_at": "2026-05-10T22:52:47.703Z",
+    "items": [
+      {
+        "menu_item_id": 2,
+        "quantity": 1,
+        "price": "520.00"
+      }
+    ]
   }
 ]
