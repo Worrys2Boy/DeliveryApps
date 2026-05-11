@@ -397,9 +397,11 @@ body.no-scroll {
   .carousel {
     padding: 0;
     height: 300px;
+    overflow: hidden;
   }
   .carousel-slide {
     flex: 0 0 100%;
+    width: 100%;
   }
 }
 
@@ -407,24 +409,27 @@ body.no-scroll {
   .carousel {
     padding: 0;
     height: 260px;
+    overflow: hidden;
   }
   .carousel-slide {
     flex: 0 0 100%;
+    width: 100%;
   }
 }
 
 @media (max-width: 600px) {
   .carousel {
     padding: 0;
-
     height: 240px;
+    overflow: hidden;
   }
   .carousel-track {
-    justify-content: center;
+    width: 100%;
   }
   .carousel-slide {
     flex: 0 0 100%;
-    min-width: auto;
+    width: 100%;
+    min-width: 100%;
     max-width: 100%;
   }
   .carousel-btn {
@@ -1210,6 +1215,64 @@ tr:not(:last-child) td { border-bottom: 1px solid #f0f0f0; }
 .menu-form h3, .slide-form h3 { margin-bottom: 16px; }
 .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 @media (max-width: 520px) { .form-row { grid-template-columns: 1fr; } }
+
+/* ===== Custom Checkboxes ===== */
+.checkbox-group {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  font-weight: 500;
+  user-select: none;
+  position: relative;
+  font-size: 14px;
+}
+
+.checkbox-label input[type="checkbox"] {
+  position: absolute;
+  opacity: 0;
+  cursor: pointer;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+
+.checkbox-label::before {
+  content: '';
+  width: 16px;
+  height: 16px;
+  border: 1px solid #d1d5db;
+  border-radius: 3px;
+  background: white;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  color: white;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 1;
+}
+
+.checkbox-label input[type="checkbox"]:checked::before {
+  background: var(--success);
+  border-color: var(--success);
+  content: '✓';
+  font-weight: bold;
+}
+
+.checkbox-label:hover::before {
+  border-color: var(--success);
+}
+
 .menu-table img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; }
 .toggle-btn {
   padding: 6px 12px;
