@@ -1243,7 +1243,11 @@ tr:not(:last-child) td { border-bottom: 1px solid #f0f0f0; }
   height: 16px;
   margin: 0;
 }
-
+input[type="checkbox"]:checked + .checkbox-label::before,
+.checkbox-label:has(input:checked)::before {
+    background-color: #06d6a0;
+    border-color: #06d6a0;
+}
 .checkbox-label::before {
   content: '';
   width: 16px;
