@@ -449,6 +449,64 @@ app.delete('/api/menu/:id', requireAdmin, async (req, res) => {
   res.json({ success: true });
 });
 
+// ===== Slides API =====
+app.get('/api/slides', async (req, res) => {
+  const pool = await getPool();
+  const [rows] = await pool.execute(`
+    SELECT id, image_url, title, description
+    FROM slides
+    WHERE is_active = 1
+    ORDER BY sort_order, id
+  `);
+  res.json(rows);
+});
+
+app.get('/api/slides/all', requireAdmin, async (req, res) => {
+  const pool = await getPool();
+  const [rows] = await pool.execute(`
+    SELECT *
+    FROM slides
+    ORDER BY sort_order, id
+  `);
+  res.json(rows);
+});
+
+app.post('/api/slides', requireAdmin, upload.single('image'), async (req, res) => {
+  const { title, description, sort_order, is_active } = req.body;
+  const image_url = req.file ? `/images/${req.file.filename}` : (req.body.image_url || '');
+  if (!image_url) return res.status(400).json({ error: 'Image is required' });
+  
+  const pool = await getPool();
+  const [result] = await pool.execute(
+    'INSERT INTO slides (image_url, title, description, sort_order, is_active) VALUES (?, ?, ?, ?, ?)',
+    [image_url, title || '', description || '', sort_order || 0, is_active === '1' || is_active === 1 ? 1 : 0]
+  );
+  res.json({ id: result.insertId });
+});
+
+app.put('/api/slides/:id', requireAdmin, upload.single('image'), async (req, res) => {
+  const { title, description, sort_order, is_active } = req.body;
+  const pool = await getPool();
+  const [existing] = await pool.execute('SELECT image_url FROM slides WHERE id = ?', [req.params.id]);
+  let image_url = existing[0]?.image_url || '';
+  if (req.file) image_url = `/images/${req.file.filename}`;
+  else if (req.body.image_url) image_url = req.body.image_url;
+
+  if (!image_url) return res.status(400).json({ error: 'Image is required' });
+
+  await pool.execute(
+    'UPDATE slides SET image_url = ?, title = ?, description = ?, sort_order = ?, is_active = ? WHERE id = ?',
+    [image_url, title || '', description || '', sort_order || 0, is_active === '1' || is_active === 1 ? 1 : 0, req.params.id]
+  );
+  res.json({ success: true });
+});
+
+app.delete('/api/slides/:id', requireAdmin, async (req, res) => {
+  const pool = await getPool();
+  await pool.execute('DELETE FROM slides WHERE id = ?', [req.params.id]);
+  res.json({ success: true });
+});
+
 // Validation functions
 function validatePhone(phone) {
   const digits = String(phone || '').replace(/\D/g, '');

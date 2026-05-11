@@ -109,6 +109,44 @@
       </div>
     </div>
 
+    <div class="slide-form" id="slideForm">
+      <h3 id="slideFormTitle">Добавить слайд</h3>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Заголовок</label>
+          <input type="text" id="slideTitle" placeholder="Заголовок слайда" />
+        </div>
+        <div class="form-group">
+          <label>Описание</label>
+          <input type="text" id="slideDesc" placeholder="Описание слайда" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Фото слайда</label>
+          <input type="file" id="slideImageFile" accept="image/*" />
+        </div>
+        <div class="form-group">
+          <label>Или URL изображения</label>
+          <input type="text" id="slideImageUrl" placeholder="https://..." />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Порядок сортировки</label>
+          <input type="number" id="slideSort" placeholder="0" />
+        </div>
+        <div class="form-group" style="display:flex;gap:20px;align-items:center;flex-wrap:wrap">
+          <label><input type="checkbox" id="slideActive" checked /> Активен</label>
+        </div>
+      </div>
+      <input type="hidden" id="slideId" />
+      <div style="display:flex;gap:10px">
+        <button class="submit-btn" onclick="saveSlide()">💾 Сохранить</button>
+        <button class="submit-btn" style="background:#e5e7eb;color:#374151" onclick="resetSlideForm()">Отмена</button>
+      </div>
+    </div>
+
     <h2 class="section-title">Список блюд</h2>
     <div class="orders-table-wrap">
       <table>
@@ -125,6 +163,23 @@
           </tr>
         </thead>
         <tbody id="menuTable"></tbody>
+      </table>
+    </div>
+
+    <h2 class="section-title">Список слайдов</h2>
+    <div class="orders-table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Фото</th>
+            <th>Заголовок</th>
+            <th>Описание</th>
+            <th>Порядок</th>
+            <th>Статус</th>
+            <th>Действия</th>
+          </tr>
+        </thead>
+        <tbody id="slidesTable"></tbody>
       </table>
     </div>
   </div>

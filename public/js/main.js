@@ -144,16 +144,41 @@ document.addEventListener('DOMContentLoaded', async () => {
 });
 
 /* ===== Carousel ===== */
-function initCarousel() {
+async function initCarousel() {
   const track = document.getElementById('carouselTrack');
   const dotsContainer = document.getElementById('carouselDots');
   if (!track || !dotsContainer) return;
 
-  const slides = track.children;
-  const numSlides = slides.length;
+  try {
+    const res = await fetch('/api/slides');
+    const slides = await res.json();
+    renderCarouselSlides(slides);
+  } catch (e) {
+    console.error('Error loading slides:', e);
+    // Fallback to default slides
+    renderCarouselSlides([
+      { image_url: 'https://images.unsplash.com/photo-1513104890138-7c749659a591?w=1200', title: 'Вкусная еда', description: 'Наслаждайтесь нашими блюдами' },
+      { image_url: 'https://images.unsplash.com/photo-1579871494447-9811cf80d66c?w=1200', title: 'Быстрая доставка', description: 'Доставим горячим и свежим' },
+      { image_url: 'https://images.unsplash.com/photo-1559410545-0bdcd187e0a6?w=1200', title: 'Качество гарантировано', description: 'Только свежие ингредиенты' }
+    ]);
+  }
+}
 
-  // Create dots
-  for (let i = 0; i < numSlides; i++) {
+function renderCarouselSlides(slides) {
+  const track = document.getElementById('carouselTrack');
+  const dotsContainer = document.getElementById('carouselDots');
+
+  track.innerHTML = slides.map(slide => `
+    <div class="carousel-slide" style="background-image:url('${slide.image_url}')">
+      <div class="carousel-content">
+        <h2>${slide.title || ''}</h2>
+        <p>${slide.description || ''}</p>
+      </div>
+    </div>
+  `).join('');
+
+  dotsContainer.innerHTML = '';
+  for (let i = 0; i < slides.length; i++) {
     const dot = document.createElement('button');
     dot.className = 'carousel-dot';
     dot.onclick = () => goToSlide(i);

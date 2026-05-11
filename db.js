@@ -292,6 +292,22 @@ async function initDatabase() {
     `);
   }
 
+  // Insert default slides if table is empty
+  try {
+    const [existingSlides] = await p.execute('SELECT COUNT(*) as count FROM slides');
+    if (existingSlides[0].count === 0) {
+      await p.execute(`
+        INSERT INTO slides (image_url, title, description, sort_order, is_active) VALUES
+        ('https://images.unsplash.com/photo-1513104890138-7c749659a591?w=1200', 'Вкусная еда', 'Наслаждайтесь нашими блюдами', 0, 1),
+        ('https://images.unsplash.com/photo-1579871494447-9811cf80d66c?w=1200', 'Быстрая доставка', 'Доставим горячим и свежим', 1, 1),
+        ('https://images.unsplash.com/photo-1559410545-0bdcd187e0a6?w=1200', 'Качество гарантировано', 'Только свежие ингредиенты', 2, 1)
+      `);
+      console.log('Default slides inserted');
+    }
+  } catch (e) {
+    console.error('Slides initialization error:', e);
+  }
+
   // Убедимся, что колонка user_id существует в таблице orders
   try {
     const [columns] = await p.execute(`SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'orders' AND COLUMN_NAME = 'user_id' AND TABLE_SCHEMA = DATABASE()`);

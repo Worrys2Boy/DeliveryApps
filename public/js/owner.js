@@ -1,6 +1,7 @@
 const API = '';
 let allDishes = [];
 let categories = [];
+let allSlides = [];
 
 /* ===== Auth ===== */
 async function doLogin() {
@@ -41,6 +42,7 @@ document.addEventListener('DOMContentLoaded', () => {
 async function init() {
   await loadCategories();
   await loadDishes();
+  await loadSlides();
 }
 
 async function loadCategories() {
@@ -239,4 +241,106 @@ async function resetPassword() {
   } catch (e) {
     alert('Ошибка сети');
   }
+}
+
+/* ===== Slides ===== */
+async function loadSlides() {
+  try {
+    const token = localStorage.getItem('owner_token');
+    const res = await fetch(`${API}/api/slides/all`, { headers: { 'Authorization': 'Bearer ' + token } });
+    allSlides = await res.json();
+    renderSlides();
+  } catch (e) { console.error(e); }
+}
+
+function renderSlides() {
+  const tbody = document.getElementById('slidesTable');
+  if (allSlides.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#666;padding:24px">Нет слайдов</td></tr>';
+    return;
+  }
+  tbody.innerHTML = allSlides.map(s => `
+    <tr>
+      <td><img src="${s.image_url || 'https://via.placeholder.com/100?text=No+Image'}" alt="${s.title}" style="width:100px;height:100px;object-fit:cover" /></td>
+      <td>${s.title || '-'}</td>
+      <td style="max-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${s.description || ''}">${s.description || '-'}</td>
+      <td>${s.sort_order || 0}</td>
+      <td><span class="badge ${s.is_active ? 'accepted' : 'cancelled'}">${s.is_active ? 'Активен' : 'Скрыт'}</span></td>
+      <td>
+        <div class="actions">
+          <button class="btn-accept" onclick="editSlide(${s.id})">✏ Изменить</button>
+          <button class="btn-delete" onclick="deleteSlide(${s.id})">🗑 Удалить</button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function resetSlideForm() {
+  document.getElementById('slideFormTitle').textContent = 'Добавить слайд';
+  document.getElementById('slideId').value = '';
+  document.getElementById('slideTitle').value = '';
+  document.getElementById('slideDesc').value = '';
+  document.getElementById('slideSort').value = '';
+  document.getElementById('slideImageFile').value = '';
+  document.getElementById('slideImageUrl').value = '';
+  document.getElementById('slideActive').checked = true;
+}
+
+function editSlide(id) {
+  const s = allSlides.find(x => x.id === id);
+  if (!s) return;
+  document.getElementById('slideFormTitle').textContent = 'Изменить слайд';
+  document.getElementById('slideId').value = s.id;
+  document.getElementById('slideTitle').value = s.title || '';
+  document.getElementById('slideDesc').value = s.description || '';
+  document.getElementById('slideSort').value = s.sort_order || 0;
+  document.getElementById('slideImageUrl').value = s.image_url || '';
+  document.getElementById('slideActive').checked = !!s.is_active;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+async function saveSlide() {
+  const id = document.getElementById('slideId').value;
+  const title = document.getElementById('slideTitle').value.trim();
+  const description = document.getElementById('slideDesc').value.trim();
+  const sort_order = document.getElementById('slideSort').value || 0;
+  const is_active = document.getElementById('slideActive').checked ? 1 : 0;
+  const fileInput = document.getElementById('slideImageFile');
+  const imageUrl = document.getElementById('slideImageUrl').value.trim();
+
+  const formData = new FormData();
+  formData.append('title', title);
+  formData.append('description', description);
+  formData.append('sort_order', sort_order);
+  formData.append('is_active', is_active);
+  if (fileInput.files[0]) formData.append('image', fileInput.files[0]);
+  else if (imageUrl) formData.append('image_url', imageUrl);
+
+  if (!fileInput.files[0] && !imageUrl) return alert('Выберите изображение или укажите URL');
+
+  try {
+    const token = localStorage.getItem('owner_token');
+    const url = id ? `${API}/api/slides/${id}` : `${API}/api/slides`;
+    const method = id ? 'PUT' : 'POST';
+    await fetch(url, {
+      method,
+      headers: { 'Authorization': 'Bearer ' + token },
+      body: formData
+    });
+    resetSlideForm();
+    await loadSlides();
+  } catch (e) { alert('Ошибка сохранения'); }
+}
+
+async function deleteSlide(id) {
+  if (!confirm('Удалить слайд #' + id + '?')) return;
+  try {
+    const token = localStorage.getItem('owner_token');
+    await fetch(`${API}/api/slides/${id}`, {
+      method: 'DELETE',
+      headers: { 'Authorization': 'Bearer ' + token }
+    });
+    await loadSlides();
+  } catch (e) { alert('Ошибка'); }
 }
