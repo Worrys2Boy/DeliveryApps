@@ -66,6 +66,21 @@ function initHeaderCitySelect() {
   });
 }
 
+function updateCategoriesStickyOffset() {
+  const header = document.querySelector('.header');
+  if (!header) return;
+  document.documentElement.style.setProperty('--header-height', `${header.offsetHeight}px`);
+}
+
+function updateCategoriesStickyState() {
+  const header = document.querySelector('.header');
+  const categories = document.querySelector('.categories-container');
+  if (!header || !categories) return;
+  const headerHeight = header.offsetHeight;
+  const rect = categories.getBoundingClientRect();
+  categories.classList.toggle('stuck', rect.top <= headerHeight);
+}
+
 function toggleMobileNav() {
   const nav = document.getElementById('mobileNav');
   if (nav.classList.contains('open')) {
@@ -109,6 +124,13 @@ document.addEventListener('DOMContentLoaded', async () => {
   
   // Инициализация выбора города в header
   initHeaderCitySelect();
+  updateCategoriesStickyOffset();
+  updateCategoriesStickyState();
+  window.addEventListener('resize', () => {
+    updateCategoriesStickyOffset();
+    updateCategoriesStickyState();
+  });
+  window.addEventListener('scroll', updateCategoriesStickyState);
   
   // Валидация телефона при оформлении заказа
   const phoneInput = document.getElementById('orderPhone');

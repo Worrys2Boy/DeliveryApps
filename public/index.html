@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="/css/style.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet">
+ <link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,100..900;1,100..900&family=Wix+Madefor+Display:wght@400..800&display=swap" rel="stylesheet">
 </head>
 <body>
   <header class="header">
@@ -86,15 +86,15 @@
     <button class="carousel-btn next" onclick="moveCarousel(1)">›</button>
     <div class="carousel-dots" id="carouselDots"></div>
   </div>
-
-  <div class="categories-container">
-    <button class="cat-arrow left" onclick="scrollCategories(-1)">&#8249;</button>
-    <div class="categories" id="categoriesBar">
-      <button class="cat-btn active" data-id="all">Все</button>
+  <div class="categories-wrapper">
+    <div class="categories-container">
+      <button class="cat-arrow left" onclick="scrollCategories(-1)">&#8249;</button>
+      <div class="categories" id="categoriesBar">
+        <button class="cat-btn active" data-id="all">Все</button>
+      </div>
+      <button class="cat-arrow right" onclick="scrollCategories(1)">&#8250;</button>
     </div>
-    <button class="cat-arrow right" onclick="scrollCategories(1)">&#8250;</button>
-  </div>
-
+   </div>
   <div class="container" id="menu">
     <h2 class="section-title">Наше меню</h2>
     <div class="menu-grid" id="menuGrid"></div>
@@ -272,7 +272,7 @@
   </div>
 
   <footer class="footer">
-    © 2025 Суши & Пицца — Доставка еды
+    © 2026 Суши & Пицца — Доставка еды
   </footer>
 
   <script src="/js/main.js"></script>

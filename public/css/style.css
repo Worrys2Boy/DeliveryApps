@@ -19,7 +19,7 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html { scroll-behavior: smooth; }
 body {
-  font-family: Roboto, sans-serif;
+  font-family: "Wix Madefor Display", sans-serif;
   color: var(--text);
   line-height: 1.5;
 }
@@ -35,12 +35,12 @@ body.no-scroll {
   position: sticky;
   top: 0;
   z-index: 100;
-  box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+  /* box-shadow: 0 10px 30px rgba(0,0,0,0.08); */
   backdrop-filter: blur(14px);
   border-bottom: 1px solid rgba(0, 0, 0, 0.241);
 }
 .header-inner {
-  max-width: 1200px;
+  max-width: 1400px;
   margin: 0 auto;
   padding: 0 24px;
   display: flex;
@@ -88,6 +88,8 @@ body.no-scroll {
   flex-direction: column;
   gap: 4px;
 }
+.logo-admin { font-size: 22px; font-weight: 800; letter-spacing: -0.5px; color: rgb(255, 255, 255); }
+.logo-owner { font-size: 22px; font-weight: 800; letter-spacing: -0.5px; color: rgb(255, 255, 255); }
 .header-address__location {
   display: inline-flex;
   align-items: center;
@@ -273,6 +275,7 @@ body.no-scroll {
   border-radius: 999px;
   color: var(--text);
   cursor: pointer;
+  font-family: Wix Madefor Display, sans-serif;
   font-weight: 700;
   display: inline-flex;
   align-items: center;
@@ -299,7 +302,7 @@ body.no-scroll {
   overflow: hidden;
   border-radius: 24px;
   height: 340px;
-  max-width: 1250px;
+  max-width: 1400px;
   margin: 24px auto 0;
   box-shadow: var(--shadow);
   padding: 0;
@@ -440,13 +443,29 @@ body.no-scroll {
 }
 
 /* ===== Categories ===== */
+.categories-wrapper {
+  position: sticky;
+  top: var(--header-height, 80px);
+  background-color: #ffff;
+  z-index: 1;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.245);
+}
 .categories-container {
-  position: relative;
+  position: sticky;
+  top: var(--header-height, 80px);
   display: flex;
   align-items: center;
   margin: 16px auto 0;
-  max-width: 1250px;
+  max-width: 1400px;
   padding: 0 24px;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(12px);
+  /* box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08); */
+  z-index: 90;
+  border-radius: 15px;
+}
+.categories-container.stuck {
+  border-radius: 0 0 15px 15px;
 }
 .categories {
   display: flex;
@@ -455,6 +474,8 @@ body.no-scroll {
   scrollbar-width: none;
   flex: 1;
   justify-content: flex-start;
+  padding: 15px 0px;
+  
 }
 .categories::-webkit-scrollbar { display: none; }
 .cat-arrow {
@@ -493,7 +514,7 @@ body.no-scroll {
 .cat-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
 
 /* ===== Menu Grid ===== */
-.container { padding: 20px 24px 40px; max-width: 1250px; margin: 16px auto 40px; background: rgba(255,255,255,0.85); border-radius: 24px; box-shadow: var(--shadow); }
+.container { padding: 20px 24px 40px; max-width: 1400px; margin: 16px auto 40px; background: rgba(255,255,255,0.85); border-radius: 24px; box-shadow: var(--shadow); }
 .section-title { font-size: 24px; font-weight: 700; margin-bottom: 16px; }
 .menu-grid {
   display: grid;
@@ -557,7 +578,7 @@ body.no-scroll {
   font-size: 17px; 
   font-weight: 600;
    margin: 0;
-  font-family: Roboto;
+  font-family: "Wix Madefor Display", sans-serif;
   letter-spacing: 0.6px; 
 }
 .menu-card p.desc {
@@ -578,7 +599,7 @@ body.no-scroll {
   font-size: 14px;
   color: var(--muted);
   margin: 0;
-  font-family: Roboto, sans-serif;
+  font-family: "Wix Madefor Display", sans-serif;
   white-space: nowrap;
 }
 .menu-card-footer {
@@ -603,7 +624,7 @@ body.no-scroll {
   border: none;
   border-radius: 20px;
   padding: 0 8px;
-  font-family: 'Roboto', sans-serif;
+  font-family: 'Wix Madefor Display', sans-serif;
   cursor: pointer;
   transition: transform var(--transition), background var(--transition);
   display: inline-flex;
@@ -772,7 +793,7 @@ body.no-scroll {
   border-radius: var(--radius-sm);
   font-size: 15px;
   transition: border-color var(--transition);
-  font-family: inherit;
+  font-family: Wix Madefor Display;
   background: var(--card);
   box-shadow: 0 2px 8px rgba(0,0,0,0.1);
   appearance: none;
@@ -878,7 +899,7 @@ body.no-scroll {
   border: 1px solid #e5e7eb;
   border-radius: 6px;
   font-size: 13px;
-  font-family: inherit;
+  font-family: Wix Madefor Display;
 }
 .form-row-compact input:first-child {
   flex: 2;
@@ -1245,7 +1266,7 @@ tr:not(:last-child) td { border-bottom: 1px solid #f0f0f0; }
 }
 input[type="checkbox"]:checked + .checkbox-label::before,
 .checkbox-label:has(input:checked)::before {
-    background-color: #06d6a0;
+    background-color: rgb(71, 222, 44);
     border-color: #06d6a0;
 }
 .checkbox-label::before {
@@ -1349,7 +1370,7 @@ input[type="checkbox"]:checked + .checkbox-label::before,
 /* Scrollbar */
 ::-webkit-scrollbar { width: 8px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+::-webkit-scrollbar-thumb { background: #290000; border-radius: 4px; }
 ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
 
 /* ===== Mobile Cart Button ===== */
