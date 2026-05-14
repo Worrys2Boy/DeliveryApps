@@ -149,6 +149,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   }
 
+  document.querySelectorAll('input[name="deliveryType"]').forEach(el => {
+    el.addEventListener('change', updateAddressFieldsVisibility);
+  });
+  updateAddressFieldsVisibility();
+
   // Валидация телефона при регистрации
   const regPhoneInput = document.getElementById('regPhone');
   if (regPhoneInput) {
@@ -871,6 +876,23 @@ function clearFieldError(fieldId) {
   }
 }
 
+function updateAddressFieldsVisibility() {
+  const deliveryType = document.querySelector('input[name="deliveryType"]:checked')?.value || 'delivery';
+  const addressFields = document.getElementById('addressFields');
+  if (!addressFields) return;
+  const hidden = deliveryType === 'pickup';
+  addressFields.classList.toggle('hidden', hidden);
+  addressFields.querySelectorAll('input').forEach(input => {
+    input.disabled = hidden;
+    if (hidden) {
+      input.style.borderColor = '';
+      input.value = '';
+      const errorDiv = input.parentElement.querySelector('.form-error');
+      if (errorDiv) errorDiv.remove();
+    }
+  });
+}
+
 /* ===== Submit Order ===== */
 async function submitOrder() {
   clearErrors();
@@ -894,12 +916,16 @@ async function submitOrder() {
   const paymentMethod = document.querySelector('input[name="paymentMethod"]:checked')?.value || 'cash';
   const agree = document.getElementById('orderAgree')?.checked;
 
+  const isPickup = deliveryType === 'pickup';
+
   if (!city) return showError('orderCity', 'Выберите город');
   if (!name) return showError('orderName', 'Укажите имя');
   if (!phone) return showError('orderPhone', 'Укажите телефон');
-  if (!street) return showError('orderStreet', 'Укажите улицу');
-  if (!house) return showError('orderHouse', 'Укажите номер дома');
-  if (!flat) return showError('orderFlat', 'Укажите номер квартиры/офиса');
+  if (!isPickup) {
+    if (!street) return showError('orderStreet', 'Укажите улицу');
+    if (!house) return showError('orderHouse', 'Укажите номер дома');
+    if (!flat) return showError('orderFlat', 'Укажите номер квартиры/офиса');
+  }
   if (!AVAILABLE_CITIES.includes(city)) return showError('orderCity', 'Выберите корректный город доставки');
   
   const phoneValidation = validatePhone(phone);
@@ -907,28 +933,33 @@ async function submitOrder() {
   
   if (!agree) return showError('orderAgree', 'Необходимо согласие на использование персональных данных');
 
-  // Собираем полный адрес со всеми полями
-  let addressStr = street;
-  if (house) addressStr += `, дом ${house}`;
-  if (flat) addressStr += `, кв/офис ${flat}`;
-  if (entrance) addressStr += `, подъезд ${entrance}`;
-  if (floor) addressStr += `, этаж ${floor}`;
-  
-  const addressValidation = validateAddress(addressStr);
-  if (!addressValidation.valid) return showError('orderStreet', 'Ошибка адреса: ' + addressValidation.error);
-  
-  let address = addressStr;
-  try {
-    const res = await fetch(`${API}/api/validate-address`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ address: addressStr, city })
-    });
-    const data = await res.json();
-    if (!data.valid) return showError('orderStreet', 'Ошибка адреса: ' + data.error);
-    if (data.cleaned) address = data.cleaned;
-  } catch (e) {
-    console.error('Ошибка валидации адреса:', e);
+  let address = '';
+  if (!isPickup) {
+    let addressStr = street;
+    if (house) addressStr += `, дом ${house}`;
+    if (flat) addressStr += `, кв/офис ${flat}`;
+    if (entrance) addressStr += `, подъезд ${entrance}`;
+    if (floor) addressStr += `, этаж ${floor}`;
+    
+    const addressValidation = validateAddress(addressStr);
+    if (!addressValidation.valid) return showError('orderStreet', 'Ошибка адреса: ' + addressValidation.error);
+    
+    address = addressStr;
+    try {
+      const res = await fetch(`${API}/api/validate-address`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ address: addressStr, city })
+      });
+      const data = await res.json();
+      if (!data.valid) {
+        showError('orderStreet', 'Ошибка адреса: ' + data.error);
+        return;
+      }
+      if (data.cleaned) address = data.cleaned;
+    } catch (e) {
+      console.error('Ошибка валидации адреса:', e);
+    }
   }
 
   const btn = document.getElementById('submitOrderBtn');
@@ -959,7 +990,16 @@ async function submitOrder() {
       })
     });
     const data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'Ошибка');
+    if (!res.ok) {
+      const errorMessage = data.error || 'Ошибка';
+      if (/доставка только в/i.test(errorMessage) || /город/i.test(errorMessage)) {
+        return showError('orderCity', errorMessage);
+      }
+      if (/адрес/i.test(errorMessage)) {
+        return showError('orderStreet', errorMessage);
+      }
+      throw new Error(errorMessage);
+    }
     cart = [];
     saveCart();
     updateCartUI();
@@ -983,7 +1023,13 @@ async function submitOrder() {
       setTimeout(() => loadUserOrders(), 500);
     }
   } catch (e) {
-    showError('orderCity', e.message);
+    if (/доставка только в/i.test(e.message) || /город/i.test(e.message)) {
+      showError('orderCity', e.message);
+    } else if (/адрес/i.test(e.message)) {
+      showError('orderStreet', e.message);
+    } else {
+      showError('orderCity', e.message);
+    }
   } finally {
     btn.disabled = false;
     btn.textContent = 'Заказать';

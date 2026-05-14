@@ -806,6 +806,7 @@ body.no-scroll {
 .form-group textarea { min-height: 96px; resize: vertical; }
 .form-error { color: var(--danger); font-size: 12px; margin-bottom: 6px; font-weight: 600; animation: slideDown 0.2s ease; }
 @keyframes slideDown { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
+#addressFields.hidden { display: none; }
 .form-row-compact { display: flex; gap: 10px; align-items: flex-end; }
 .form-row-compact .form-group { margin-bottom: 0; }
 .form-row-compact input { width: 100%; }

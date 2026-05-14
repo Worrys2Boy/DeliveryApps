@@ -176,12 +176,14 @@ app.post('/api/address-suggest', async (req, res) => {
   }
 
   try {
+    const headers = {
+      'Content-Type': 'application/json',
+      'Authorization': `Token ${apiKey}`
+    };
+
     const response = await fetch('https://suggestions.dadata.ru/suggestions/api/4_1/rs/suggest/address', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Token ${apiKey}`
-      },
+      headers,
       body: JSON.stringify({
         query: sanitizedQuery,
         count: 8,
@@ -190,7 +192,12 @@ app.post('/api/address-suggest', async (req, res) => {
       })
     });
 
-    if (!response.ok) throw new Error(`DaData API error: ${response.status}`);
+    if (!response.ok) {
+      if (response.status === 401 || response.status === 403) {
+        console.warn('DaData API auth failed:', response.status);
+      }
+      throw new Error(`DaData API error: ${response.status}`);
+    }
     
     const data = await response.json();
     const suggestions = data.suggestions
@@ -233,34 +240,47 @@ app.post('/api/validate-address', async (req, res) => {
   }
 
   try {
+    const headers = {
+      'Content-Type': 'application/json',
+      'Authorization': `Token ${apiKey}`
+    };
+    const secretKey = process.env.DADATA_SECRET_KEY;
+    if (secretKey) {
+      headers['X-Secret'] = secretKey;
+    }
+
+    // Отправляем адрес с указанием города для DaData
+    const fullAddress = `${selectedCity}, ${address}`;
     const response = await fetch('https://cleaner.dadata.ru/api/v1/clean/address', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Token ${apiKey}`,
-        'X-Secret': process.env.DADATA_SECRET_KEY || ''
-      },
-      body: JSON.stringify([address])
+      headers,
+      body: JSON.stringify([fullAddress])
     });
 
-    if (!response.ok) throw new Error(`DaData API error: ${response.status}`);
+    if (!response.ok) {
+      if (response.status === 401 || response.status === 403) {
+        console.warn('DaData API auth failed:', response.status);
+      }
+      throw new Error(`DaData API error: ${response.status}`);
+    }
     
     const data = await response.json();
     const cleaned = data[0];
     if (!cleaned || !cleaned.result) {
-      return res.json({ valid: false, error: 'Адрес не найден или некорректный' });
+      return res.json({ valid: false, error: 'Адрес не найден' });
     }
 
-    // Check if city is selectedCity
-    if (cleaned.city !== selectedCity && cleaned.settlement !== selectedCity) {
-      return res.json({ valid: false, error: `Доставка только в ${selectedCity}` });
+    // Проверяем, что адрес найден в нужном городе
+    const addressCity = cleaned.data?.city || cleaned.data?.settlement;
+    if (addressCity && addressCity !== selectedCity) {
+      return res.json({ valid: false, error: `Адрес найден в городе ${addressCity}, не в ${selectedCity}` });
     }
 
     // Build cleaned address without city/region
     const parts = [];
-    if (cleaned.street_with_type) parts.push(cleaned.street_with_type);
-    if (cleaned.house) parts.push(cleaned.house);
-    if (cleaned.block) parts.push(`корп. ${cleaned.block}`);
+    if (cleaned.data?.street_with_type) parts.push(cleaned.data.street_with_type);
+    if (cleaned.data?.house) parts.push(cleaned.data.house);
+    if (cleaned.data?.block) parts.push(`корп. ${cleaned.data.block}`);
     const cleanedAddress = parts.length > 0 ? parts.join(', ') : cleaned.result.replace(/^.*?,\s*/, '');
 
     res.json({ valid: true, cleaned: cleanedAddress });
@@ -552,13 +572,15 @@ app.post('/api/orders', async (req, res) => {
   const phoneValidation = validatePhone(phone);
   if (!phoneValidation.valid) return res.status(400).json({ error: 'Ошибка номера телефона: ' + phoneValidation.error });
   
-  // Валидация адреса
-  const addressValidation = validateAddress(rawAddress);
-  if (!addressValidation.valid) return res.status(400).json({ error: 'Ошибка адреса: ' + addressValidation.error });
-  
-  if (!rawAddress) return res.status(400).json({ error: 'Укажите адрес доставки' });
-
-  const formattedAddress = rawAddress;
+  const isPickup = delivery_type === 'pickup';
+  let formattedAddress = rawAddress;
+  if (!isPickup) {
+    const addressValidation = validateAddress(rawAddress);
+    if (!addressValidation.valid) return res.status(400).json({ error: 'Ошибка адреса: ' + addressValidation.error });
+    if (!rawAddress) return res.status(400).json({ error: 'Укажите адрес доставки' });
+  } else {
+    formattedAddress = '';
+  }
 
   if (!items || items.length === 0) return res.status(400).json({ error: 'Корзина пуста' });
 
@@ -753,6 +775,10 @@ async function start() {
     console.log(`Server running on http://localhost:${PORT}`);
   });
 }
+
+app.get('/health', (req, res) => {
+    res.status(200).send('OK');
+});
 
 start().catch(console.error);
   

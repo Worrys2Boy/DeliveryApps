@@ -760,5 +760,360 @@
         "price": "390.00"
       }
     ]
+  },
+  {
+    "id": 11,
+    "customer_name": "Антон",
+    "phone": "77777777777",
+    "city": "Уфа",
+    "city_order_number": 3,
+    "address": "ул Софьи Перовской, дом 5, кв/офис 5, подъезд 5, этаж 5",
+    "comment": "",
+    "total_price": 2130,
+    "delivery_type": "pickup",
+    "payment_method": "cash",
+    "persons": 0,
+    "status": "new",
+    "created_at": "2026-05-14T16:48:56.580Z",
+    "items": [
+      {
+        "menu_item_id": 5,
+        "quantity": 1,
+        "price": "390.00"
+      },
+      {
+        "menu_item_id": 3,
+        "quantity": 3,
+        "price": "580.00"
+      }
+    ]
+  },
+  {
+    "id": 12,
+    "customer_name": "Антон",
+    "phone": "77777777777",
+    "city": "Уфа",
+    "city_order_number": 4,
+    "address": "ул Мира, дом 5, кв/офис 5, подъезд 5, этаж 5",
+    "comment": "",
+    "total_price": 450,
+    "delivery_type": "delivery",
+    "payment_method": "cash",
+    "persons": 0,
+    "status": "new",
+    "created_at": "2026-05-14T17:32:05.106Z",
+    "items": [
+      {
+        "menu_item_id": 6,
+        "quantity": 1,
+        "price": "450.00"
+      }
+    ]
+  },
+  {
+    "id": 13,
+    "customer_name": "Антон",
+    "phone": "77777777777",
+    "city": "Уфа",
+    "city_order_number": 5,
+    "address": "",
+    "comment": "",
+    "total_price": 1000,
+    "delivery_type": "pickup",
+    "payment_method": "cash",
+    "persons": 0,
+    "status": "new",
+    "created_at": "2026-05-14T17:43:33.377Z",
+    "items": [
+      {
+        "menu_item_id": 4,
+        "quantity": 1,
+        "price": "420.00"
+      },
+      {
+        "menu_item_id": 3,
+        "quantity": 1,
+        "price": "580.00"
+      }
+    ]
+  },
+  {
+    "id": 14,
+    "customer_name": "Антон",
+    "phone": "77777777777",
+    "city": "Уфа",
+    "city_order_number": 6,
+    "address": "ул Пролетарская, дом 5, кв/офис 5",
+    "comment": "",
+    "total_price": 390,
+    "delivery_type": "delivery",
+    "payment_method": "cash",
+    "persons": 0,
+    "status": "new",
+    "created_at": "2026-05-14T17:51:33.025Z",
+    "items": [
+      {
+        "menu_item_id": 5,
+        "quantity": 1,
+        "price": "390.00"
+      }
+    ]
+  },
+  {
+    "id": 15,
+    "customer_name": "Антон",
+    "phone": "77777777777",
+    "city": "Уфа",
+    "city_order_number": 7,
+    "address": "ул Перовская, д 5, кв 5",
+    "comment": "",
+    "total_price": 1520,
+    "delivery_type": "delivery",
+    "payment_method": "cash",
+    "persons": 0,
+    "status": "new",
+    "created_at": "2026-05-14T18:04:23.926Z",
+    "items": [
+      {
+        "menu_item_id": 4,
+        "quantity": 1,
+        "price": "420.00"
+      },
+      {
+        "menu_item_id": 3,
+        "quantity": 1,
+        "price": "580.00"
+      },
+      {
+        "menu_item_id": 2,
+        "quantity": 1,
+        "price": "520.00"
+      }
+    ]
+  },
+  {
+    "id": 16,
+    "customer_name": "Антон",
+    "phone": "77777777777",
+    "city": "Уфа",
+    "city_order_number": 8,
+    "address": "г Щербинка, ул Пролетарская",
+    "comment": "",
+    "total_price": 390,
+    "delivery_type": "delivery",
+    "payment_method": "cash",
+    "persons": 0,
+    "status": "new",
+    "created_at": "2026-05-14T18:05:06.269Z",
+    "items": [
+      {
+        "menu_item_id": 5,
+        "quantity": 1,
+        "price": "390.00"
+      }
+    ]
+  },
+  {
+    "id": 17,
+    "customer_name": "Антон",
+    "phone": "77777777777",
+    "city": "Уфа",
+    "city_order_number": 9,
+    "address": "ул Софьи Ковалевской, д 1111, кв 4",
+    "comment": "",
+    "total_price": 810,
+    "delivery_type": "delivery",
+    "payment_method": "cash",
+    "persons": 0,
+    "status": "new",
+    "created_at": "2026-05-14T18:08:22.584Z",
+    "items": [
+      {
+        "menu_item_id": 4,
+        "quantity": 1,
+        "price": "420.00"
+      },
+      {
+        "menu_item_id": 5,
+        "quantity": 1,
+        "price": "390.00"
+      }
+    ]
+  },
+  {
+    "id": 18,
+    "customer_name": "Антон",
+    "phone": "77777777777",
+    "city": "Бирск",
+    "city_order_number": 3,
+    "address": "ул Софьи Ковалевской, д 4, кв 4",
+    "comment": "",
+    "total_price": 580,
+    "delivery_type": "delivery",
+    "payment_method": "cash",
+    "persons": 0,
+    "status": "new",
+    "created_at": "2026-05-14T18:08:44.455Z",
+    "items": [
+      {
+        "menu_item_id": 3,
+        "quantity": 1,
+        "price": "580.00"
+      }
+    ]
+  },
+  {
+    "id": 19,
+    "customer_name": "Антон",
+    "phone": "77777777777",
+    "city": "Бирск",
+    "city_order_number": 4,
+    "address": "Ростовский р-н, х Новоселка, д 5",
+    "comment": "",
+    "total_price": 580,
+    "delivery_type": "delivery",
+    "payment_method": "cash",
+    "persons": 0,
+    "status": "new",
+    "created_at": "2026-05-14T18:09:20.911Z",
+    "items": [
+      {
+        "menu_item_id": 3,
+        "quantity": 1,
+        "price": "580.00"
+      }
+    ]
+  },
+  {
+    "id": 20,
+    "customer_name": "Антон",
+    "phone": "77777777777",
+    "city": "Бирск",
+    "city_order_number": 5,
+    "address": "Ростовский р-н, х Новоселка, д 3, кв 3",
+    "comment": "",
+    "total_price": 580,
+    "delivery_type": "delivery",
+    "payment_method": "cash",
+    "persons": 0,
+    "status": "new",
+    "created_at": "2026-05-14T18:12:30.336Z",
+    "items": [
+      {
+        "menu_item_id": 3,
+        "quantity": 1,
+        "price": "580.00"
+      }
+    ]
+  },
+  {
+    "id": 21,
+    "customer_name": "Антон",
+    "phone": "77777777777",
+    "city": "Уфа",
+    "city_order_number": 10,
+    "address": "ул Мира, д 5, кв 5",
+    "comment": "",
+    "total_price": 580,
+    "delivery_type": "delivery",
+    "payment_method": "cash",
+    "persons": 0,
+    "status": "new",
+    "created_at": "2026-05-14T18:13:12.144Z",
+    "items": [
+      {
+        "menu_item_id": 3,
+        "quantity": 1,
+        "price": "580.00"
+      }
+    ]
+  },
+  {
+    "id": 22,
+    "customer_name": "Антон",
+    "phone": "77777777777",
+    "city": "Бирск",
+    "city_order_number": 6,
+    "address": "Ростовский р-н, х Новоселка, д 5, кв 5",
+    "comment": "",
+    "total_price": 390,
+    "delivery_type": "delivery",
+    "payment_method": "cash",
+    "persons": 0,
+    "status": "new",
+    "created_at": "2026-05-14T18:15:29.950Z",
+    "items": [
+      {
+        "menu_item_id": 5,
+        "quantity": 1,
+        "price": "390.00"
+      }
+    ]
+  },
+  {
+    "id": 23,
+    "customer_name": "Антон",
+    "phone": "77777777777",
+    "city": "Бирск",
+    "city_order_number": 7,
+    "address": "г Бирск, ул Чеверева, д 5, кв 5",
+    "comment": "",
+    "total_price": 390,
+    "delivery_type": "delivery",
+    "payment_method": "cash",
+    "persons": 0,
+    "status": "new",
+    "created_at": "2026-05-14T18:15:45.653Z",
+    "items": [
+      {
+        "menu_item_id": 5,
+        "quantity": 1,
+        "price": "390.00"
+      }
+    ]
+  },
+  {
+    "id": 24,
+    "customer_name": "Антон",
+    "phone": "77777777777",
+    "city": "Бирск",
+    "city_order_number": 8,
+    "address": "Ростовский р-н, х Новоселка, д 5, кв 5",
+    "comment": "",
+    "total_price": 580,
+    "delivery_type": "delivery",
+    "payment_method": "cash",
+    "persons": 0,
+    "status": "new",
+    "created_at": "2026-05-14T18:16:03.163Z",
+    "items": [
+      {
+        "menu_item_id": 3,
+        "quantity": 1,
+        "price": "580.00"
+      }
+    ]
+  },
+  {
+    "id": 25,
+    "customer_name": "Антон",
+    "phone": "77777777777",
+    "city": "Уфа",
+    "city_order_number": 11,
+    "address": "ул Софьи Перовской, д 5, кв 5",
+    "comment": "",
+    "total_price": 580,
+    "delivery_type": "delivery",
+    "payment_method": "cash",
+    "persons": 0,
+    "status": "new",
+    "created_at": "2026-05-14T18:16:21.166Z",
+    "items": [
+      {
+        "menu_item_id": 3,
+        "quantity": 1,
+        "price": "580.00"
+      }
+    ]
   }
 ]
