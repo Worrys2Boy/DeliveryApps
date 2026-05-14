@@ -1,15 +1,43 @@
 const mysql = require('mysql2/promise');
+const { URL } = require('url');
 
-const DB_CONFIG = {
-  host: process.env.DB_HOST || 'localhost',
-  user: process.env.DB_USER || 'root',
-  password: process.env.DB_PASSWORD || 'Ьныйд040106',
-  database: process.env.DB_NAME || 'delivery_db',
-  waitForConnections: true,
-  connectionLimit: 10,
-  queueLimit: 0,
-  dateStrings: true
-};
+// Функция для создания конфига из URL или переменных окружения
+function getDbConfig() {
+  const connectionUrl = process.env.DATABASE_URL || process.env.CONNECTION_URL;
+  
+  if (connectionUrl) {
+    try {
+      const url = new URL(connectionUrl);
+      return {
+        host: url.hostname,
+        port: url.port || 3306,
+        user: url.username,
+        password: url.password,
+        database: url.pathname.slice(1), // Убираем слэш в начале
+        waitForConnections: true,
+        connectionLimit: 10,
+        queueLimit: 0,
+        dateStrings: true
+      };
+    } catch (e) {
+      console.warn('Ошибка парсинга DATABASE_URL, используются переменные окружения:', e.message);
+    }
+  }
+  
+  // Fallback на отдельные переменные окружения
+  return {
+    host: process.env.DB_HOST || 'localhost',
+    user: process.env.DB_USER || 'root',
+    password: process.env.DB_PASSWORD || 'Ьныйд040106',
+    database: process.env.DB_NAME || 'delivery_db',
+    waitForConnections: true,
+    connectionLimit: 10,
+    queueLimit: 0,
+    dateStrings: true
+  };
+}
+
+const DB_CONFIG = getDbConfig();
 
 let pool;
 
