@@ -782,8 +782,49 @@ body.no-scroll {
 }
 .modal-overlay.open .modal { transform: scale(1); }
 .modal h2 { font-size: 22px; margin-bottom: 20px; }
-.form-group { margin-bottom: 16px; }
+.order-modal { max-width: 560px; padding: 28px 28px 24px; }
+.order-form-grid { display: flex; flex-direction: column; gap: 18px; }
+.radio-group { display: flex; flex-direction: column; gap: 10px; }
+.radio-group .field-label { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 8px; }
+.field-label { display: block; font-size: 13px; font-weight: 600; color: var(--muted); }
+.radio-group-toggle { display: flex; gap: 12px; flex-wrap: wrap; }
+.radio-toggle-label { position: relative; display: inline-flex; align-items: center; gap: 12px; padding: 12px 16px; border: 2px solid #e5e7eb; border-radius: 12px; background: #fff; cursor: pointer; transition: all var(--transition); font-size: 14px; font-weight: 500; user-select: none; }
+.radio-toggle-label input[type="radio"] { position: absolute; opacity: 0; cursor: pointer; margin: 0; }
+.radio-toggle-label:has(input:checked) { border-color: #06d6a0; background: rgba(6, 214, 160, 0.08); }
+.radio-toggle-label::before { content: ''; width: 18px; height: 18px; border: 2px solid #e5e7eb; border-radius: 50%; background: #fff; transition: all var(--transition); flex-shrink: 0; }
+.radio-toggle-label:has(input:checked)::before { border-color: #06d6a0; background: #06d6a0; box-shadow: inset 0 0 0 3px #fff; }
+.radio-toggle-label:hover { border-color: rgba(6, 214, 160, 0.4); }
+.form-group { margin-bottom: 16px; position: relative; }
 .form-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: var(--muted); }
+.form-group input,
+.form-group select,
+.form-group textarea { width: 100%; padding: 12px 14px; border: 2px solid #ffffff; border-radius: var(--radius-sm); font-size: 15px; transition: border-color var(--transition); font-family: Wix Madefor Display; background: var(--card); box-shadow: 0 2px 8px rgba(0,0,0,0.1); appearance: none; -webkit-appearance: none; -moz-appearance: none; }
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus { outline: none; border-color: var(--primary); }
+.form-group select { background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6,9 12,15 18,9'%3e%3c/polyline%3e%3c/svg%3e"); background-repeat: no-repeat; background-position: right 14px center; background-size: 16px; padding-right: 40px; }
+.form-group textarea { min-height: 96px; resize: vertical; }
+.form-error { color: var(--danger); font-size: 12px; margin-bottom: 6px; font-weight: 600; animation: slideDown 0.2s ease; }
+@keyframes slideDown { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
+.form-row-compact { display: flex; gap: 10px; align-items: flex-end; }
+.form-row-compact .form-group { margin-bottom: 0; }
+.form-row-compact input { width: 100%; }
+.submit-btn-compact { padding: 10px 16px; background: var(--secondary); color: #fff; border: none; border-radius: 10px; font-weight: 700; font-size: 14px; cursor: pointer; transition: all var(--transition); }
+.submit-btn-compact:hover { background: #26a399; transform: translateY(-1px); }
+.order-persons { background: #fafafa; border: 1px solid #e5e7eb; border-radius: 18px; padding: 16px; }
+.persons-header { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; font-size: 14px; }
+.persons-hint { color: var(--muted); font-size: 13px; }
+.persons-control { display: flex; align-items: center; gap: 16px; justify-content: flex-start; }
+.persons-control button { width: 44px; height: 44px; border: 1px solid #e5e7eb; border-radius: 14px; background: #fff; color: var(--text); font-size: 20px; cursor: pointer; }
+.persons-control span { min-width: 40px; text-align: center; font-size: 18px; font-weight: 700; }
+.checkbox-field { display: flex; align-items: center; gap: 12px; font-size: 14px; color: var(--text); cursor: pointer; }
+.checkbox-field input { width: 18px; height: 18px; accent-color: var(--primary); }
+.order-summary { background: #fff; border: 1px solid #e5e7eb; border-radius: 18px; padding: 16px 18px; display: grid; gap: 10px; }
+.summary-line { display: flex; justify-content: space-between; align-items: center; font-size: 15px; color: var(--text); }
+.summary-line.total { font-size: 16px; font-weight: 700; }
+.summary-line.total strong { color: var(--text); }
+.modal-overlay.open .modal { transform: scale(1); }
+.modal h2 { font-size: 22px; margin-bottom: 20px; }
 .form-group input,
 .form-group select,
 .form-group textarea {
@@ -818,6 +859,11 @@ body.no-scroll {
   overflow-y: auto;
   margin-top: 4px;
   box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 1000;
 }
 .suggest-item {
   padding: 10px 14px;
@@ -1813,6 +1859,123 @@ input[type="checkbox"]:checked + .checkbox-label::before,
   }
   .menu-card p.weight {
     font-size: 11px;
+  }
+  /* Order Modal Mobile Styles */
+  .modal-overlay {
+    padding: 0;
+  }
+  .modal {
+    max-width: 100% !important;
+    max-height: 100vh;
+    width: 100%;
+    height: 100%;
+    border-radius: 16px 16px 0 0;
+    padding: 0;
+  }
+  .order-modal {
+    max-width: 100%;
+    padding: 20px 16px 24px;
+    border-radius: 16px 16px 0 0;
+    max-height: 95vh;
+    height: 100%;
+  }
+  .order-modal h2 {
+    font-size: 18px;
+    margin-bottom: 16px;
+  }
+  .order-form-grid {
+    gap: 14px;
+  }
+  .form-group {
+    margin-bottom: 12px;
+  }
+  .form-group label,
+  .field-label {
+    font-size: 12px;
+    margin-bottom: 5px;
+  }
+  .form-group input,
+  .form-group select,
+  .form-group textarea {
+    font-size: 14px;
+    padding: 10px 12px;
+  }
+  .form-group textarea {
+    min-height: 80px;
+  }
+  .form-row-compact {
+    gap: 8px;
+  }
+  /* Улица в отдельной строке */
+  .form-row-compact:nth-of-type(1) {
+    flex-direction: column;
+  }
+  .form-row-compact:nth-of-type(1) .form-group {
+    flex: 1 !important;
+    width: 100%;
+  }
+  /* Подъезд и Этаж в одну строку */
+  .form-row-compact:nth-of-type(2) {
+    flex-direction: row;
+  }
+  .form-row-compact:nth-of-type(2) .form-group {
+    flex: 1 !important;
+  } 
+  .radio-group-toggle {
+    gap: 10px;
+  }
+  .radio-toggle-label {
+    flex: 1;
+    padding: 10px 12px;
+    font-size: 13px;
+    gap: 8px;
+  }
+  .radio-toggle-label::before {
+    width: 16px;
+    height: 16px;
+  }
+  .order-persons {
+    padding: 12px;
+    border-radius: 14px;
+  }
+  .persons-header {
+    font-size: 13px;
+    margin-bottom: 10px;
+  }
+  .persons-hint {
+    font-size: 12px;
+  }
+  .persons-control {
+    gap: 12px;
+  }
+  .persons-control button {
+    width: 40px;
+    height: 40px;
+    font-size: 18px;
+  }
+  .persons-control span {
+    font-size: 16px;
+  }
+  .order-summary {
+    padding: 14px 16px;
+    gap: 8px;
+  }
+  .summary-line {
+    font-size: 14px;
+  }
+  .summary-line.total {
+    font-size: 15px;
+  }
+  .submit-btn {
+    padding: 12px;
+    font-size: 15px;
+  }
+  .checkbox-field {
+    font-size: 13px;
+  }
+  .submit-btn-compact {
+    padding: 8px 12px;
+    font-size: 13px;
   }
 }
 

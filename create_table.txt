@@ -20,13 +20,18 @@ CREATE TABLE IF NOT EXISTS menu_items (
 
 CREATE TABLE IF NOT EXISTS orders (
   id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT,
   customer_name VARCHAR(255) NOT NULL,
-  customer_phone VARCHAR(50) NOT NULL,
-  address TEXT NOT NULL,
-  apartment VARCHAR(50),
+  phone VARCHAR(50) NOT NULL,
+  city VARCHAR(100) NOT NULL DEFAULT '',
+  city_order_number INT NOT NULL DEFAULT 1,
+  address VARCHAR(500) NOT NULL,
   comment TEXT,
+  total_price DECIMAL(10,2) NOT NULL,
+  delivery_type VARCHAR(50) DEFAULT 'delivery',
+  payment_method VARCHAR(50) DEFAULT 'cash',
+  persons INT DEFAULT 0,
   status VARCHAR(50) DEFAULT 'new',
-  total_amount DECIMAL(10,2) NOT NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );

@@ -142,6 +142,8 @@ function renderOrders() {
   container.innerHTML = filtered.map(o => {
     const statusMap = { new: 'Новый', accepted: 'Принят', ready: 'Готов', cancelled: 'Отменен', fake: 'Ложный' };
     const itemsText = (o.items || []).map(i => `${i.item_name} x${i.quantity}`).join(', ');
+    const deliveryTypeMap = { delivery: 'Доставка', pickup: 'Самовывоз' };
+    const paymentMethodMap = { cash: 'Наличные', card: 'Карта', online: 'Онлайн' };
     return `
       <article class="order-card">
         <div class="order-card-header">
@@ -156,6 +158,9 @@ function renderOrders() {
           <div class="order-card-row"><span>Телефон</span><strong>${o.phone}</strong></div>
           <div class="order-card-row"><span>Город</span><strong>${o.city || '-'}</strong></div>
           <div class="order-card-row"><span>Адрес</span><strong>${o.address}</strong></div>
+          <div class="order-card-row"><span>Тип заказа</span><strong>${deliveryTypeMap[o.delivery_type] || o.delivery_type || '-'}</strong></div>
+          <div class="order-card-row"><span>Способ оплаты</span><strong>${paymentMethodMap[o.payment_method] || o.payment_method || '-'}</strong></div>
+          ${o.persons ? `<div class="order-card-row"><span>Кол-во персон</span><strong>${o.persons}</strong></div>` : ''}
           <div class="order-card-row"><span>Комментарий</span><strong>${o.comment || '-'}</strong></div>
           <div class="order-card-row"><span>Сумма</span><strong>${o.total_price} ₽</strong></div>
           <div class="order-card-items" title="${itemsText}"><strong>Позиции:</strong> ${itemsText || '-'}</div>

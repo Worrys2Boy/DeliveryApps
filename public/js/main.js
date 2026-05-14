@@ -5,6 +5,7 @@ let cart = [];
 let carouselIndex = 0;
 let currentUser = null;
 let modalCount = 0;
+let orderPersons = 0;
 const API = '';
 const AVAILABLE_CITIES = ['Бирск', 'Уфа', 'Орск'];
 
@@ -74,7 +75,7 @@ function updateCategoriesStickyOffset() {
 
 function updateCategoriesStickyState() {
   const header = document.querySelector('.header');
-  const categories = document.querySelector('.categories-container');
+  const categories = document.querySelector('.categories-wrapper');
   if (!header || !categories) return;
   const headerHeight = header.offsetHeight;
   const rect = categories.getBoundingClientRect();
@@ -534,6 +535,7 @@ function openOrderModal() {
     return;
   }
   if (cart.length === 0) return alert('Корзина пуста');
+  orderPersons = 0;
   document.getElementById('orderModal').classList.add('open');
   openModal();
   const citySelect = document.getElementById('orderCity');
@@ -541,21 +543,67 @@ function openOrderModal() {
     const savedCity = localStorage.getItem('selectedCity') || AVAILABLE_CITIES[0];
     citySelect.value = savedCity;
   }
-  // Заполняем телефон по умолчанию из данных пользователя и делаем поле readonly
   if (currentUser && currentUser.phone) {
     document.getElementById('orderPhone').value = currentUser.phone;
     document.getElementById('orderPhone').readOnly = true;
   }
+  document.getElementById('orderPersonsCount').textContent = orderPersons;
+  document.getElementById('orderAgree').checked = false;
+  document.querySelector('input[name="paymentMethod"][value="cash"]').checked = true;
+  updateOrderSummary();
 }
 function closeOrderModal() {
   document.getElementById('orderModal').classList.remove('open');
   closeModal();
 }
 
+/* Clear errors when user types */
+document.addEventListener('DOMContentLoaded', () => {
+  const requiredFields = ['orderCity', 'orderName', 'orderPhone', 'orderStreet', 'orderHouse', 'orderFlat'];
+  requiredFields.forEach(fieldId => {
+    const field = document.getElementById(fieldId);
+    if (field) {
+      field.addEventListener('input', () => {
+        clearFieldError(fieldId);
+      });
+      field.addEventListener('change', () => {
+        clearFieldError(fieldId);
+      });
+    }
+  });
+});
+
+function changeOrderPersons(delta) {
+  orderPersons = Math.max(0, orderPersons + delta);
+  document.getElementById('orderPersonsCount').textContent = orderPersons;
+  updateOrderSummary();
+}
+
+function updateOrderSummary() {
+  const subtotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const delivery = 0;
+  const personsFee = orderPersons * 50;
+  const total = subtotal + delivery + personsFee;
+  const format = (value) => `${value} р.`;
+  const subtotalEl = document.getElementById('orderSubtotal');
+  const deliveryEl = document.getElementById('orderDelivery');
+  const totalEl = document.getElementById('orderTotal');
+  if (subtotalEl) subtotalEl.textContent = format(subtotal);
+  if (deliveryEl) deliveryEl.textContent = format(delivery);
+  if (totalEl) totalEl.textContent = format(total);
+}
+
+function applyPromo() {
+  const promo = document.getElementById('orderPromo')?.value.trim();
+  if (!promo) return alert('Введите промокод');
+  alert(`Промокод «${promo}» применён`);
+}
+
 /* ===== Address Suggestions ===== */
 function initAddressSuggest() {
-  const input = document.getElementById('orderAddress');
+  const input = document.getElementById('orderStreet');
   const box = document.getElementById('addressSuggest');
+  if (!input || !box) return;
   let timer;
   input.addEventListener('input', () => {
     clearTimeout(timer);
@@ -580,7 +628,7 @@ function initAddressSuggest() {
   });
 }
 function selectAddress(addr) {
-  document.getElementById('orderAddress').value = addr;
+  document.getElementById('orderStreet').value = addr;
   document.getElementById('addressSuggest').style.display = 'none';
 }
 
@@ -733,6 +781,9 @@ function renderUserOrders(orders) {
   
   }
   
+  const deliveryTypeMap = { delivery: 'Доставка', pickup: 'Самовывоз' };
+  const paymentMethodMap = { cash: 'Наличные', card: 'Карта', online: 'Онлайн' };
+  
   const html = `
     <div class="orders-list user-orders-list">
       ${orders.map(o => `
@@ -745,6 +796,9 @@ function renderUserOrders(orders) {
             <p><strong>Имя:</strong> ${o.customer_name}</p>
             <p><strong>Телефон:</strong> ${o.phone}</p>
             <p><strong>Адрес:</strong> ${o.address}</p>
+            <p><strong>Тип заказа:</strong> ${deliveryTypeMap[o.delivery_type] || o.delivery_type || '-'}</p>
+            <p><strong>Способ оплаты:</strong> ${paymentMethodMap[o.payment_method] || o.payment_method || '-'}</p>
+            ${o.persons ? `<p><strong>Кол-во персон:</strong> ${o.persons}</p>` : ''}
             <p><strong>Комментарий:</strong> ${o.comment || '-'}</p>
             <p><strong>Сумма:</strong> ${o.total_price} ₽</p>
             <p><strong>Дата:</strong> ${new Date(o.created_at).toLocaleString('ru-RU', { timeZone: 'Asia/Yekaterinburg' })}</p>
@@ -789,8 +843,38 @@ document.addEventListener('DOMContentLoaded', () => {
   updateAuthUI();
 });
 
+/* ===== Error Display ===== */
+function clearErrors() {
+  document.querySelectorAll('.form-error').forEach(el => el.remove());
+}
+
+function showError(fieldId, message) {
+  clearErrors();
+  const field = document.getElementById(fieldId);
+  if (field) {
+    const parent = field.parentElement;
+    const errorDiv = document.createElement('div');
+    errorDiv.className = 'form-error';
+    errorDiv.textContent = message;
+    parent.insertBefore(errorDiv, field);
+    field.style.borderColor = 'var(--danger)';
+    field.focus();
+  }
+}
+
+function clearFieldError(fieldId) {
+  const field = document.getElementById(fieldId);
+  if (field) {
+    field.style.borderColor = '';
+    const errorDiv = field.parentElement.querySelector('.form-error');
+    if (errorDiv) errorDiv.remove();
+  }
+}
+
 /* ===== Submit Order ===== */
 async function submitOrder() {
+  clearErrors();
+  
   if (!currentUser) {
     openAuthModal();
     switchAuthTab('register');
@@ -799,23 +883,40 @@ async function submitOrder() {
   const name = document.getElementById('orderName').value.trim();
   const phone = document.getElementById('orderPhone').value.trim();
   const city = document.getElementById('orderCity')?.value;
-  const addressStr = document.getElementById('orderAddress').value.trim();
+  const street = document.getElementById('orderStreet').value.trim();
+  const house = document.getElementById('orderHouse').value.trim();
+  const flat = document.getElementById('orderFlat').value.trim();
+  const entrance = document.getElementById('orderEntrance').value.trim();
+  const floor = document.getElementById('orderFloor').value.trim();
+  const promo = document.getElementById('orderPromo')?.value.trim();
   const comment = document.getElementById('orderComment').value.trim();
-  const captchaToken = document.getElementById('captchaToken').value;
-  const captchaAnswer = document.getElementById('captchaAnswer').value.trim();
+  const deliveryType = document.querySelector('input[name="deliveryType"]:checked')?.value || 'delivery';
+  const paymentMethod = document.querySelector('input[name="paymentMethod"]:checked')?.value || 'cash';
+  const agree = document.getElementById('orderAgree')?.checked;
 
-  if (!name || !phone || !city || !addressStr) return alert('Заполните все обязательные поля');
-  if (!AVAILABLE_CITIES.includes(city)) return alert('Выберите корректный город доставки');
+  if (!city) return showError('orderCity', 'Выберите город');
+  if (!name) return showError('orderName', 'Укажите имя');
+  if (!phone) return showError('orderPhone', 'Укажите телефон');
+  if (!street) return showError('orderStreet', 'Укажите улицу');
+  if (!house) return showError('orderHouse', 'Укажите номер дома');
+  if (!flat) return showError('orderFlat', 'Укажите номер квартиры/офиса');
+  if (!AVAILABLE_CITIES.includes(city)) return showError('orderCity', 'Выберите корректный город доставки');
   
-  // Валидация номера телефона
   const phoneValidation = validatePhone(phone);
-  if (!phoneValidation.valid) return alert('Ошибка номера телефона: ' + phoneValidation.error);
+  if (!phoneValidation.valid) return showError('orderPhone', 'Ошибка номера телефона: ' + phoneValidation.error);
   
-  // Валидация адреса
+  if (!agree) return showError('orderAgree', 'Необходимо согласие на использование персональных данных');
+
+  // Собираем полный адрес со всеми полями
+  let addressStr = street;
+  if (house) addressStr += `, дом ${house}`;
+  if (flat) addressStr += `, кв/офис ${flat}`;
+  if (entrance) addressStr += `, подъезд ${entrance}`;
+  if (floor) addressStr += `, этаж ${floor}`;
+  
   const addressValidation = validateAddress(addressStr);
-  if (!addressValidation.valid) return alert('Ошибка адреса: ' + addressValidation.error);
+  if (!addressValidation.valid) return showError('orderStreet', 'Ошибка адреса: ' + addressValidation.error);
   
-  // Дополнительная валидация через DaData
   let address = addressStr;
   try {
     const res = await fetch(`${API}/api/validate-address`, {
@@ -824,14 +925,11 @@ async function submitOrder() {
       body: JSON.stringify({ address: addressStr, city })
     });
     const data = await res.json();
-    if (!data.valid) return alert('Ошибка адреса: ' + data.error);
+    if (!data.valid) return showError('orderStreet', 'Ошибка адреса: ' + data.error);
     if (data.cleaned) address = data.cleaned;
   } catch (e) {
     console.error('Ошибка валидации адреса:', e);
-    // Продолжить с оригинальным адресом
   }
-  
-  if (!captchaAnswer) return alert('Введите ответ на капчу');
 
   const btn = document.getElementById('submitOrderBtn');
   btn.disabled = true;
@@ -853,37 +951,42 @@ async function submitOrder() {
         phone,
         city,
         address,
+        delivery_type: deliveryType,
+        payment_method: paymentMethod,
         comment,
-        captcha_token: captchaToken,
-        captcha_answer: captchaAnswer,
+        persons: orderPersons,
         items: cart.map(c => ({ menu_item_id: c.id, quantity: c.quantity, price: c.price }))
       })
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Ошибка');
     cart = [];
-    saveCart(); // Сохраняем пустую корзину после заказа
+    saveCart();
     updateCartUI();
-    // Очищаем поля формы
     document.getElementById('orderName').value = '';
     document.getElementById('orderPhone').value = '';
-    document.getElementById('orderAddress').value = '';
+    document.getElementById('orderStreet').value = '';
+    document.getElementById('orderHouse').value = '';
+    document.getElementById('orderFlat').value = '';
+    document.getElementById('orderEntrance').value = '';
+    document.getElementById('orderFloor').value = '';
+    if (document.getElementById('orderPromo')) document.getElementById('orderPromo').value = '';
     document.getElementById('orderComment').value = '';
-    document.getElementById('addressSuggest').style.display = 'none';
+    document.getElementById('orderAgree').checked = false;
+    orderPersons = 0;
+    updateOrderSummary();
     closeOrderModal();
     document.getElementById('successModal').classList.add('open');
     openModal();
     document.querySelectorAll('.qty-value').forEach(el => el.textContent = '0');
-    // Перезагружаем заказы пользователя, если он авторизован
     if (currentUser) {
       setTimeout(() => loadUserOrders(), 500);
     }
   } catch (e) {
-    alert(e.message);
-    refreshCaptcha();
+    showError('orderCity', e.message);
   } finally {
     btn.disabled = false;
-    btn.textContent = 'Подтвердить заказ';
+    btn.textContent = 'Заказать';
   }
 }
 

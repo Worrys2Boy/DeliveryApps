@@ -531,7 +531,7 @@ function validateAddress(address) {
 
 // Create order
 app.post('/api/orders', async (req, res) => {
-  const { customer_name, phone, city, address, comment, items, captcha_token, captcha_answer } = req.body;
+  const { customer_name, phone, city, address, comment, items, captcha_token, captcha_answer, delivery_type, payment_method, persons } = req.body;
   const userId = req.headers['x-user-id'] || null; // Optional user id
   const normalizedPhone = normalizePhone(phone);
   const selectedCity = String(city || '').trim();
@@ -542,10 +542,11 @@ app.post('/api/orders', async (req, res) => {
   }
 
   // Проверяем капчу первой
-  if (!captcha_token || !captcha_answer) return res.status(400).json({ error: 'Заполните проверку на робота' });
-  if (!verifyCaptcha(captcha_token, captcha_answer)) {
-    return res.status(400).json({ error: 'Неверная капча' });
-  }
+  // Временно отключено — закомментировано для локальной отладки
+  // if (!captcha_token || !captcha_answer) return res.status(400).json({ error: 'Заполните проверку на робота' });
+  // if (!verifyCaptcha(captcha_token, captcha_answer)) {
+  //   return res.status(400).json({ error: 'Неверная капча' });
+  // }
   
   // Валидация телефона
   const phoneValidation = validatePhone(phone);
@@ -571,8 +572,8 @@ app.post('/api/orders', async (req, res) => {
   );
 
   const [orderRes] = await pool.execute(
-    'INSERT INTO orders (user_id, customer_name, phone, city, city_order_number, address, comment, total_price, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-    [userId, customer_name, normalizedPhone, selectedCity, nextNumber, formattedAddress, comment || '', total, createdAt]
+    'INSERT INTO orders (user_id, customer_name, phone, city, city_order_number, address, comment, total_price, delivery_type, payment_method, persons, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    [userId, customer_name, normalizedPhone, selectedCity, nextNumber, formattedAddress, comment || '', total, delivery_type || 'delivery', payment_method || 'cash', persons || 0, createdAt]
   );
   const orderId = orderRes.insertId;
 
@@ -593,6 +594,9 @@ app.post('/api/orders', async (req, res) => {
     address: formattedAddress,
     comment: comment || '',
     total_price: total,
+    delivery_type: delivery_type || 'delivery',
+    payment_method: payment_method || 'cash',
+    persons: persons || 0,
     status: 'new',
     created_at: new Date(Date.now() + 5 * 60 * 60 * 1000).toISOString(),
     items

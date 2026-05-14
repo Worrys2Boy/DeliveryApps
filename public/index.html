@@ -172,44 +172,108 @@
   </div>
 
   <div class="modal-overlay" id="orderModal">
-    <div class="modal">
-      <h2>Оформление заказа</h2>
-      <div class="form-group">
-        <label>Имя</label>
-        <input type="text" id="orderName" placeholder="Ваше имя" />
-      </div>
-      <div class="form-group">
-        <label>Телефон</label>
-        <input type="tel" id="orderPhone" placeholder="79990000000" maxlength="11" />
-      </div>
-      <div class="form-group">
-        <label>Город доставки</label>
-        <select id="orderCity">
-          <option value="Бирск">Бирск</option>
-          <option value="Уфа">Уфа</option>
-          <option value="Орск">Орск</option>
-        </select>
-      </div>
-      <div class="form-group" style="position:relative">
-        <label>Адрес доставки</label>
-        <input type="text" id="orderAddress" placeholder="Улица, дом, квартира" autocomplete="off" />
-        <div class="suggest-box" id="addressSuggest" style="display:none"></div>
-      </div>
-      <div class="form-group">
-        <label>Комментарий</label>
-        <textarea id="orderComment" rows="2" placeholder="Подъезд, этаж, код домофона..."></textarea>
-      </div>
-      <div class="form-group">
-        <label>Проверка на робота</label>
-        <div class="captcha-box">
-          <span id="captchaQuestion">...</span>
-          <button onclick="refreshCaptcha()">Обновить</button>
+    <div class="modal order-modal">
+      <h2>Заказ</h2>
+      <div class="order-form-grid">
+        <div class="form-row-compact">
+          <div class="form-group" style="flex:1">
+            <label>Город *</label>
+            <select id="orderCity">
+              <option value="">Выберите город</option>
+              <option value="Бирск">Бирск</option>
+              <option value="Уфа">Уфа</option>
+              <option value="Орск">Орск</option>
+            </select>
+          </div>
+          <div class="form-group" style="flex:1">
+            <label>Имя *</label>
+            <input type="text" id="orderName" placeholder="Имя" />
+          </div>
+          <div class="form-group" style="flex:1">
+            <label>Телефон *</label>
+            <input type="tel" id="orderPhone" placeholder="8 (555) 555-55-55" maxlength="11" />
+          </div>
         </div>
-        <input type="number" id="captchaAnswer" placeholder="Введите ответ" />
-        <input type="hidden" id="captchaToken" />
+
+        <div class="form-group">
+          <span class="field-label">Тип заказа</span>
+          <div class="radio-group-toggle">
+            <label class="radio-toggle-label"><input type="radio" name="deliveryType" value="delivery" checked /> Доставка</label>
+            <label class="radio-toggle-label"><input type="radio" name="deliveryType" value="pickup" /> Самовывоз</label>
+          </div>
+        </div>
+
+        <div class="form-row-compact">
+          <div class="form-group" style="flex:2; position: relative;">
+            <label>Улица *</label>
+            <input type="text" id="orderStreet" placeholder="Улица" autocomplete="off" />
+            <div class="suggest-box" id="addressSuggest" style="display:none"></div>
+          </div>
+          <div class="form-group" style="flex:0.9">
+            <label>Дом *</label>
+            <input type="text" id="orderHouse" placeholder="Дом" />
+          </div>
+          <div class="form-group" style="flex:1">
+            <label>Кв/офис *</label>
+            <input type="text" id="orderFlat" placeholder="Кв/офис" />
+          </div>
+        </div>
+
+        <div class="form-row-compact">
+          <div class="form-group" style="flex:1">
+            <label>Подъезд</label>
+            <input type="text" id="orderEntrance" placeholder="Подъезд" />
+          </div>
+          <div class="form-group" style="flex:1">
+            <label>Этаж</label>
+            <input type="text" id="orderFloor" placeholder="Этаж" />
+          </div>
+        </div>
+
+        <div class="form-row-compact" style="align-items:flex-end; gap:12px;">
+          <div class="form-group" style="flex:2; margin-bottom:0;">
+            <label>Промокод</label>
+            <input type="text" id="orderPromo" placeholder="Промокод" />
+          </div>
+          <button type="button" class="submit-btn-compact" onclick="applyPromo()">Применить</button>
+        </div>
+
+        <div class="form-group">
+          <label>Комментарий</label>
+          <textarea id="orderComment" rows="3" placeholder="Комментарий"></textarea>
+        </div>
+
+        <div class="order-persons">
+          <div class="persons-header">
+            <span>Кол-во персон:</span>
+            <span class="persons-hint">+ 50 рублей за набор на одну персону (соевый соус, имбирь, васаби)</span>
+          </div>
+          <div class="persons-control">
+            <button type="button" onclick="changeOrderPersons(-1)">−</button>
+            <span id="orderPersonsCount">0</span>
+            <button type="button" onclick="changeOrderPersons(1)">+</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <span class="field-label">Способ оплаты *</span>
+          <div class="radio-group-toggle">
+            <label class="radio-toggle-label"><input type="radio" name="paymentMethod" value="cash" checked /> Наличными</label>
+            <label class="radio-toggle-label"><input type="radio" name="paymentMethod" value="card" /> Банковской картой курьеру</label>
+          </div>
+        </div>
+
+        <label class="checkbox-field"><input type="checkbox" id="orderAgree" /> Согласие на использование персональных данных *</label>
+
+        <div class="order-summary">
+          <div class="summary-line"><span>Сумма заказа:</span><strong id="orderSubtotal">0 р.</strong></div>
+          <div class="summary-line"><span>Стоимость доставки:</span><strong id="orderDelivery">0 р.</strong></div>
+          <div class="summary-line total"><span>Сумма к оплате:</span><strong id="orderTotal">0 р.</strong></div>
+        </div>
+
+        <button class="submit-btn" id="submitOrderBtn" onclick="submitOrder()">Заказать</button>
+        <button class="submit-btn" style="background:#e5e7eb;color:#374151;margin-top:10px" onclick="closeOrderModal()">Отмена</button>
       </div>
-      <button class="submit-btn" id="submitOrderBtn" onclick="submitOrder()">Подтвердить заказ</button>
-      <button class="submit-btn" style="background:#e5e7eb;color:#374151;margin-top:10px" onclick="closeOrderModal()">Отмена</button>
     </div>
   </div>
 

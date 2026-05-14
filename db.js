@@ -159,19 +159,25 @@ async function initDatabase() {
     if (!orderColumnNames.includes('city_order_number')) {
       await p.execute('ALTER TABLE orders ADD COLUMN city_order_number INT NOT NULL DEFAULT 1');
     }
+    if (!orderColumnNames.includes('payment_method')) {
+      await p.execute("ALTER TABLE orders ADD COLUMN payment_method VARCHAR(50) DEFAULT 'cash'");
+    }
+    if (!orderColumnNames.includes('delivery_type')) {
+      await p.execute("ALTER TABLE orders ADD COLUMN delivery_type VARCHAR(50) DEFAULT 'delivery'");
+    }
+    if (!orderColumnNames.includes('persons')) {
+      await p.execute("ALTER TABLE orders ADD COLUMN persons INT DEFAULT 0");
+    }
 
     // Rebuild city-specific order numbers for existing rows, ordered by city and creation time
-    await p.execute('SET @current_city = ""');
-    await p.execute('SET @city_seq = 0');
     await p.execute(`
       UPDATE orders o
-      JOIN (
-        SELECT id, city
-        FROM orders
-        ORDER BY city, created_at
-      ) sorted ON o.id = sorted.id
-      SET o.city_order_number = IF(@current_city = sorted.city, @city_seq := @city_seq + 1, @city_seq := 1),
-          @current_city := sorted.city
+      SET o.city_order_number = (
+        SELECT COUNT(*)
+        FROM orders o2
+        WHERE o2.city = o.city
+        AND o2.created_at <= o.created_at
+      )
     `);
   } catch (e) {
     console.error('Orders table migration error:', e);
