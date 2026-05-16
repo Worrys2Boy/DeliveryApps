@@ -5,7 +5,7 @@ const path = require('path');
 const fs = require('fs');
 const multer = require('multer');
 const XLSX = require('xlsx');
-const { getPool, initDatabase } = require('./db');
+const { getPool, initDatabase, getDbStatus } = require('./db');
 
 function normalizePhone(phone) {
   if (!phone) return null;
@@ -149,6 +149,12 @@ function findAdminAccount(login) {
 }
 
 // API Routes
+
+// Database status check
+app.get('/api/db-status', (req, res) => {
+  const status = getDbStatus();
+  res.json(status);
+});
 
 // Captcha
 app.get('/api/captcha', (req, res) => {
