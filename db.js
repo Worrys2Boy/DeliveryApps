@@ -1,5 +1,6 @@
 const mysql = require('mysql2/promise');
-const Database = require('better-sqlite3');
+const initSqlJs = require('sql.js');
+const fs = require('fs');
 const path = require('path');
 const { URL } = require('url');
 
@@ -43,6 +44,8 @@ const DB_CONFIG = getDbConfig();
 let pool;
 let dbType = null; // 'mysql' или 'sqlite3'
 let sqliteDb = null;
+let SQL = null;
+const dbPath = path.join(__dirname, process.env.SQLITE_DB_PATH || 'delivery.db');
 
 // Обертка для единообразного API между MySQL и SQLite3
 class DbAdapter {
@@ -58,16 +61,36 @@ class DbAdapter {
     try {
       if (sql.toLowerCase().trim().startsWith('select')) {
         const stmt = sqliteDb.prepare(sql);
-        const rows = stmt.all(...params);
+        stmt.bind(params);
+        const rows = [];
+        while (stmt.step()) {
+          rows.push(stmt.getAsObject());
+        }
+        stmt.free();
         return [rows, null];
       } else {
         const stmt = sqliteDb.prepare(sql);
-        const result = stmt.run(...params);
-        return [{ affectedRows: result.changes, lastID: result.lastInsertRowid }, null];
+        stmt.bind(params);
+        stmt.step();
+        stmt.free();
+        saveSqliteDb();
+        return [{ affectedRows: 1, lastID: null }, null];
       }
     } catch (err) {
+      console.error('SQLite error:', err);
       throw err;
     }
+  }
+}
+
+function saveSqliteDb() {
+  if (!sqliteDb) return;
+  try {
+    const data = sqliteDb.export();
+    const buffer = Buffer.from(data);
+    fs.writeFileSync(dbPath, buffer);
+  } catch (err) {
+    console.error('Error saving SQLite database:', err);
   }
 }
 
@@ -101,13 +124,20 @@ async function initializeDatabase() {
 
   // Fallback на SQLite3
   try {
-    console.log('Попытка подключения к SQLite3 (better-sqlite3)...');
-    const dbPath = path.join(__dirname, process.env.SQLITE_DB_PATH || 'delivery.db');
+    console.log('Попытка подключения к SQLite3 (sql.js)...');
     
-    sqliteDb = new Database(dbPath);
+    // Инициализируем sql.js
+    SQL = await initSqlJs();
     
-    // Включим foreign keys для SQLite
-    sqliteDb.pragma('foreign_keys = ON');
+    // Загружаем существующую БД или создаем новую
+    if (fs.existsSync(dbPath)) {
+      const fileBuffer = fs.readFileSync(dbPath);
+      sqliteDb = new SQL.Database(fileBuffer);
+      console.log('✓ Загружена существующая база данных');
+    } else {
+      sqliteDb = new SQL.Database();
+      console.log('✓ Создана новая база данных');
+    }
 
     dbType = 'sqlite3';
     console.log('✓ Успешно подключено к SQLite3 базе:', dbPath);
@@ -300,9 +330,7 @@ async function initSqliteDatabase() {
 
   // Seed default categories and menu items if empty
   const [cats] = await db.execute('SELECT COUNT(*) as cnt FROM categories');
-  if (cats[0][0] && cats[0][0].cnt === 0) {
-    await seedMenuItems(db);
-  } else if (cats[0] && cats[0].cnt === 0) {
+  if ((cats[0] && cats[0].length > 0 && cats[0][0].cnt === 0) || (cats[0] && cats[0].cnt === 0)) {
     await seedMenuItems(db);
   }
 
