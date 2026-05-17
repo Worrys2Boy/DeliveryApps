@@ -5,12 +5,87 @@ const path = require('path');
 const fs = require('fs');
 const multer = require('multer');
 const XLSX = require('xlsx');
-const { getPool, initDatabase, getDbStatus } = require('./db');
+const { getPool, initDatabase, getDbStatus, getDbType } = require('./db');
 
 function normalizePhone(phone) {
   if (!phone) return null;
   const digits = String(phone).replace(/\D/g, '');
   return digits || null;
+}
+
+function normalizePromoCode(code) {
+  return String(code || '').trim().toUpperCase();
+}
+
+function parseJsonArray(value) {
+  if (!value) return [];
+  if (Array.isArray(value)) return value;
+  try {
+    return JSON.parse(value);
+  } catch (e) {
+    return [];
+  }
+}
+
+async function getTodayClause(column) {
+  const type = await getDbType();
+  return type === 'mysql' ? `DATE(${column}) = CURDATE()` : `date(${column}) = date('now','localtime')`;
+}
+
+async function validatePromoCode(code, selectedCity, items = [], userId = null) {
+  const pool = await getPool();
+  const normalizedCode = normalizePromoCode(code);
+  if (!normalizedCode) return { valid: true, discount: 0 };
+
+  const [rows] = await pool.execute('SELECT * FROM promos WHERE UPPER(code) = ? AND active = 1', [normalizedCode]);
+  const promo = rows[0];
+  if (!promo) return { valid: false, error: 'Промокод не найден или не активен' };
+
+  if (promo.expires_at) {
+    const now = new Date();
+    const expires = new Date(promo.expires_at);
+    if (isNaN(expires.getTime()) || expires < now) {
+      return { valid: false, error: 'Промокод устарел' };
+    }
+  }
+
+  if (promo.max_uses && promo.used_count >= promo.max_uses) {
+    return { valid: false, error: 'Промокод исчерпан' };
+  }
+
+  if (promo.cities) {
+    const allowedCities = parseJsonArray(promo.cities).map(c => String(c).trim().toLowerCase());
+    if (allowedCities.length > 0 && !allowedCities.includes(String(selectedCity || '').trim().toLowerCase())) {
+      return { valid: false, error: 'Промокод не действует для выбранного города' };
+    }
+  }
+
+  if (promo.items) {
+    const allowedItems = parseJsonArray(promo.items).map(Number).filter(Boolean);
+    if (allowedItems.length > 0) {
+      const match = items.some(item => allowedItems.includes(item.menu_item_id));
+      if (!match) {
+        return { valid: false, error: 'Промокод применим не к этим товарам' };
+      }
+    }
+  }
+
+  if (promo.one_per_user && userId) {
+    const [usageRows] = await pool.execute('SELECT id FROM promo_usages WHERE promo_id = ? AND user_id = ?', [promo.id, userId]);
+    if (usageRows.length > 0) {
+      return { valid: false, error: 'Промокод можно использовать только один раз' };
+    }
+  }
+
+  const total = items.reduce((sum, item) => sum + (item.price || 0) * (item.quantity || 0), 0);
+  let discount = 0;
+  if (promo.type === 'percent') {
+    discount = Math.round(total * (Number(promo.value) || 0) / 100);
+  } else {
+    discount = Number(promo.value) || 0;
+  }
+  discount = Math.min(discount, total);
+  return { valid: true, discount, promoId: promo.id, promoCode: promo.code, promoType: promo.type, promoValue: promo.value };
 }
 
 const app = express();
@@ -557,7 +632,7 @@ function validateAddress(address) {
 
 // Create order
 app.post('/api/orders', async (req, res) => {
-  const { customer_name, phone, city, address, comment, items, captcha_token, captcha_answer, delivery_type, payment_method, persons } = req.body;
+  const { customer_name, phone, city, address, comment, items, captcha_token, captcha_answer, delivery_type, payment_method, persons, promo_code } = req.body;
   const userId = req.headers['x-user-id'] || null; // Optional user id
   const normalizedPhone = normalizePhone(phone);
   const selectedCity = String(city || '').trim();
@@ -592,6 +667,12 @@ app.post('/api/orders', async (req, res) => {
 
   const pool = await getPool();
   const total = items.reduce((s, i) => s + i.price * i.quantity, 0);
+  const promoResult = await validatePromoCode(promo_code, selectedCity, items, userId);
+  if (!promoResult.valid) return res.status(400).json({ error: promoResult.error });
+  const promoId = promoResult.promoId || null;
+  const promoCode = promoResult.promoCode || null;
+  const promoDiscount = promoResult.discount || 0;
+  const finalTotal = Math.max(0, total - promoDiscount);
   const createdAt = new Date(Date.now() + 5 * 60 * 60 * 1000).toISOString().slice(0, 19).replace('T', ' ');
 
   const [[{ nextNumber }]] = await pool.execute(
@@ -600,8 +681,8 @@ app.post('/api/orders', async (req, res) => {
   );
 
   const [orderRes] = await pool.execute(
-    'INSERT INTO orders (user_id, customer_name, phone, city, city_order_number, address, comment, total_price, delivery_type, payment_method, persons, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-    [userId, customer_name, normalizedPhone, selectedCity, nextNumber, formattedAddress, comment || '', total, delivery_type || 'delivery', payment_method || 'cash', persons || 0, createdAt]
+    'INSERT INTO orders (user_id, customer_name, phone, city, city_order_number, address, comment, total_price, delivery_type, payment_method, persons, promo_id, promo_code, promo_discount, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    [userId, customer_name, normalizedPhone, selectedCity, nextNumber, formattedAddress, comment || '', finalTotal, delivery_type || 'delivery', payment_method || 'cash', persons || 0, promoId, promoCode, promoDiscount, createdAt]
   );
   const orderId = orderRes.insertId;
 
@@ -610,6 +691,11 @@ app.post('/api/orders', async (req, res) => {
       'INSERT INTO order_items (order_id, menu_item_id, quantity, price) VALUES (?, ?, ?, ?)',
       [orderId, it.menu_item_id, it.quantity, it.price]
     );
+  }
+
+  if (promoId) {
+    await pool.execute('UPDATE promos SET used_count = COALESCE(used_count, 0) + 1 WHERE id = ?', [promoId]);
+    await pool.execute('INSERT INTO promo_usages (promo_id, order_id, user_id) VALUES (?, ?, ?)', [promoId, orderId, userId || null]);
   }
 
   // Save to JSON file
@@ -621,7 +707,10 @@ app.post('/api/orders', async (req, res) => {
     city_order_number: nextNumber,
     address: formattedAddress,
     comment: comment || '',
-    total_price: total,
+    original_total: total,
+    total_price: finalTotal,
+    promo_code: promoCode,
+    promo_discount: promoDiscount,
     delivery_type: delivery_type || 'delivery',
     payment_method: payment_method || 'cash',
     persons: persons || 0,
@@ -639,7 +728,129 @@ app.post('/api/orders', async (req, res) => {
   allOrders.push(orderData);
   fs.writeFileSync(jsonPath, JSON.stringify(allOrders, null, 2), 'utf8');
 
-  res.json({ id: orderId, total });
+  res.json({ id: orderId, total: finalTotal, original_total: total, discount: promoDiscount, promo_code: promoCode });
+});
+
+app.post('/api/promos/validate', async (req, res) => {
+  const { code, city, items, user_id } = req.body;
+  try {
+    const promo = await validatePromoCode(code, city, items || [], user_id || null);
+    if (!promo.valid) return res.status(400).json({ error: promo.error });
+    const total = (items || []).reduce((s, item) => s + (item.price || 0) * (item.quantity || 0), 0);
+    res.json({
+      valid: true,
+      discount: promo.discount,
+      promo_code: promo.promoCode,
+      promo_type: promo.promoType,
+      promo_value: promo.promoValue,
+      total_after_discount: Math.max(0, total - promo.discount)
+    });
+  } catch (e) {
+    console.error('Promo validation error:', e);
+    res.status(500).json({ error: 'Ошибка проверки промокода' });
+  }
+});
+
+app.get('/api/promos', requireAdmin, async (req, res) => {
+  const pool = await getPool();
+  const [rows] = await pool.execute('SELECT * FROM promos ORDER BY active DESC, code ASC');
+  res.json(rows.map(p => ({
+    ...p,
+    items: parseJsonArray(p.items),
+    cities: parseJsonArray(p.cities)
+  })));
+});
+
+app.post('/api/promos', requireAdmin, async (req, res) => {
+  const { code, type, value, scope, items, cities, max_uses, one_per_user, expires_at, active } = req.body;
+  if (!code || !type || !value || !scope) return res.status(400).json({ error: 'Код, тип, значение и диапазон обязательны' });
+  const pool = await getPool();
+  const [result] = await pool.execute(
+    'INSERT INTO promos (code, type, value, scope, items, cities, max_uses, one_per_user, expires_at, active) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    [code.trim(), type, Number(value) || 0, scope, JSON.stringify(items || []), JSON.stringify(cities || []), max_uses ? Number(max_uses) : null, one_per_user ? 1 : 0, expires_at || null, active ? 1 : 0]
+  );
+  res.json({ id: result.insertId });
+});
+
+app.put('/api/promos/:id', requireAdmin, async (req, res) => {
+  const { code, type, value, scope, items, cities, max_uses, one_per_user, expires_at, active } = req.body;
+  if (!code || !type || !value || !scope) return res.status(400).json({ error: 'Код, тип, значение и диапазон обязательны' });
+  const pool = await getPool();
+  await pool.execute(
+    'UPDATE promos SET code = ?, type = ?, value = ?, scope = ?, items = ?, cities = ?, max_uses = ?, one_per_user = ?, expires_at = ?, active = ? WHERE id = ?',
+    [code.trim(), type, Number(value) || 0, scope, JSON.stringify(items || []), JSON.stringify(cities || []), max_uses ? Number(max_uses) : null, one_per_user ? 1 : 0, expires_at || null, active ? 1 : 0, req.params.id]
+  );
+  res.json({ success: true });
+});
+
+app.delete('/api/promos/:id', requireAdmin, async (req, res) => {
+  const pool = await getPool();
+  await pool.execute('DELETE FROM promos WHERE id = ?', [req.params.id]);
+  res.json({ success: true });
+});
+
+app.get('/api/clients', requireAdmin, async (req, res) => {
+  const pool = await getPool();
+  const [users] = await pool.execute('SELECT id, email, phone, created_at FROM users ORDER BY created_at DESC');
+  const [stats] = await pool.execute(`
+    SELECT user_id, COUNT(*) as orders, COALESCE(SUM(total_price), 0) as spent, MAX(created_at) as last_order
+    FROM orders
+    WHERE user_id IS NOT NULL
+    GROUP BY user_id
+  `);
+  const map = {};
+  stats.forEach(row => { map[row.user_id] = row; });
+  res.json(users.map(u => ({
+    ...u,
+    orders: map[u.id]?.orders || 0,
+    spent: map[u.id]?.spent || 0,
+    last_order: map[u.id]?.last_order || null
+  })));
+});
+
+app.get('/api/analytics', requireAdmin, async (req, res) => {
+  const pool = await getPool();
+  const [topDishes] = await pool.execute(`
+    SELECT m.name, SUM(oi.quantity) as sold, SUM(oi.quantity * oi.price) as revenue
+    FROM order_items oi
+    JOIN menu_items m ON oi.menu_item_id = m.id
+    GROUP BY oi.menu_item_id
+    ORDER BY sold DESC
+    LIMIT 10
+  `);
+
+  const [topClients] = await pool.execute(`
+    SELECT u.id, COALESCE(u.email, '') as email, COALESCE(u.phone, '') as phone,
+      COUNT(o.id) as orders, COALESCE(SUM(o.total_price), 0) as spent
+    FROM users u
+    JOIN orders o ON u.id = o.user_id
+    GROUP BY u.id
+    ORDER BY spent DESC
+    LIMIT 10
+  `);
+
+  const [citySales] = await pool.execute(`
+    SELECT city, COUNT(*) as orders, COALESCE(SUM(total_price), 0) as revenue
+    FROM orders
+    GROUP BY city
+    ORDER BY revenue DESC
+  `);
+
+  const [promoPerformance] = await pool.execute(`
+    SELECT p.id, p.code, p.type, p.value, p.scope, p.max_uses, p.used_count, p.active,
+      (SELECT COUNT(1) FROM promo_usages u WHERE u.promo_id = p.id) as usages
+    FROM promos p
+    ORDER BY p.used_count DESC, p.code ASC
+  `);
+
+  const todayClause = await getTodayClause('created_at');
+  const [[todaySummary]] = await pool.execute(`
+    SELECT COUNT(*) as today_orders, COALESCE(SUM(total_price), 0) as today_revenue
+    FROM orders
+    WHERE ${todayClause}
+  `);
+
+  res.json({ topDishes, topClients, citySales, promoPerformance, todaySummary });
 });
 
 // Get orders (admin)
@@ -748,10 +959,11 @@ app.get('/api/stats', requireAdmin, async (req, res) => {
     filter = ' AND city = ?';
     filterParams.push(req.adminCity);
   }
+  const todayClause = await getTodayClause('created_at');
   const [[total]] = await pool.execute(`SELECT COUNT(*) as c FROM orders WHERE 1=1${filter}`, filterParams);
-  const [[today]] = await pool.execute(`SELECT COUNT(*) as c FROM orders WHERE DATE(created_at) = CURDATE()${filter}`, filterParams);
+  const [[today]] = await pool.execute(`SELECT COUNT(*) as c FROM orders WHERE ${todayClause}${filter}`, filterParams);
   const [[revenue]] = await pool.execute(`SELECT COALESCE(SUM(total_price),0) as s FROM orders WHERE status IN ("accepted","ready")${filter}`, filterParams);
-  const [[revenueToday]] = await pool.execute(`SELECT COALESCE(SUM(total_price),0) as s FROM orders WHERE status IN ("accepted","ready") AND DATE(created_at) = CURDATE()${filter}`, filterParams);
+  const [[revenueToday]] = await pool.execute(`SELECT COALESCE(SUM(total_price),0) as s FROM orders WHERE status IN ("accepted","ready") AND ${todayClause}${filter}`, filterParams);
   res.json({
     totalOrders: total.c,
     todayOrders: today.c,

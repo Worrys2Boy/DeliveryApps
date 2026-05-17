@@ -1,0 +1,77 @@
+[2026-05-17T09:49:37.529Z] GET / from ::1 origin= headers={"origin":"","user-agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36","content-type":""}
+[2026-05-17T09:49:37.539Z] GET / => 304
+[2026-05-17T09:49:37.548Z] GET /css/style.css from ::1 origin=http://localhost:3000/ headers={"origin":"http://localhost:3000/","user-agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36","content-type":""}
+[2026-05-17T09:49:37.552Z] GET /css/style.css => 304
+[2026-05-17T09:49:37.554Z] GET /js/main.js from ::1 origin=http://localhost:3000/ headers={"origin":"http://localhost:3000/","user-agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36","content-type":""}
+[2026-05-17T09:49:37.560Z] GET /js/main.js => 200
+[2026-05-17T09:49:37.594Z] GET /api/slides from ::1 origin=http://localhost:3000/ headers={"origin":"http://localhost:3000/","user-agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36","content-type":""}
+[2026-05-17T09:49:37.595Z] GET /api/categories from ::1 origin=http://localhost:3000/ headers={"origin":"http://localhost:3000/","user-agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36","content-type":""}
+[2026-05-17T09:49:37.600Z] Unhandled Rejection: Error: no such table: slides
+    at e.handleError (C:\Users\Рустам\Desktop\Доставка\DeliveryApp\app\node_modules\sql.js\dist\sql-wasm.js:90:192)
+    at e.tb (C:\Users\Рустам\Desktop\Доставка\DeliveryApp\app\node_modules\sql.js\dist\sql-wasm.js:88:454)
+    at DbAdapter._executeSqlite (C:\Users\Рустам\Desktop\Доставка\DeliveryApp\app\db.js:63:31)
+    at DbAdapter.execute (C:\Users\Рустам\Desktop\Доставка\DeliveryApp\app\db.js:56:19)
+    at C:\Users\Рустам\Desktop\Доставка\DeliveryApp\app\server.js:515:29
+[2026-05-17T09:49:37.605Z] GET /api/categories => 200
+[2026-05-17T09:49:37.666Z] GET /api/menu from ::1 origin=http://localhost:3000/ headers={"origin":"http://localhost:3000/","user-agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36","content-type":""}
+[2026-05-17T09:49:37.670Z] GET /api/menu => 200
+[2026-05-17T09:49:37.674Z] GET /api/captcha from ::1 origin=http://localhost:3000/ headers={"origin":"http://localhost:3000/","user-agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36","content-type":""}
+[2026-05-17T09:49:37.676Z] GET /api/captcha => 200
+[2026-05-17T09:49:38.931Z] GET /favicon.ico from ::1 origin=http://localhost:3000/ headers={"origin":"http://localhost:3000/","user-agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36","content-type":""}
+[2026-05-17T09:49:38.934Z] GET /favicon.ico => 304
+[2026-05-17T09:49:54.539Z] POST /api/orders from ::1 origin=http://localhost:3000 headers={"origin":"http://localhost:3000","user-agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36","content-type":"application/json"}
+[2026-05-17T09:49:54.567Z] Unhandled Rejection: Wrong API use : tried to bind a value of an unknown type (undefined).
+[2026-05-17T09:50:30.912Z] POST /api/orders from ::1 origin=http://localhost:3000 headers={"origin":"http://localhost:3000","user-agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36","content-type":"application/json"}
+[2026-05-17T09:50:30.916Z] Unhandled Rejection: Wrong API use : tried to bind a value of an unknown type (undefined).
+[2026-05-17T09:52:21.856Z] GET / from ::1 origin= headers={"origin":"","user-agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36","content-type":""}
+[2026-05-17T09:52:21.858Z] GET / => 304
+[2026-05-17T09:52:21.893Z] GET /css/style.css from ::1 origin=http://localhost:3000/ headers={"origin":"http://localhost:3000/","user-agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36","content-type":""}
+[2026-05-17T09:52:21.896Z] GET /css/style.css => 304
+[2026-05-17T09:52:21.898Z] GET /js/main.js from ::1 origin=http://localhost:3000/ headers={"origin":"http://localhost:3000/","user-agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36","content-type":""}
+[2026-05-17T09:52:21.900Z] GET /js/main.js => 304
+[2026-05-17T09:52:21.921Z] GET /api/slides from ::1 origin=http://localhost:3000/ headers={"origin":"http://localhost:3000/","user-agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36","content-type":""}
+[2026-05-17T09:52:21.923Z] GET /api/categories from ::1 origin=http://localhost:3000/ headers={"origin":"http://localhost:3000/","user-agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36","content-type":""}
+[2026-05-17T09:52:21.925Z] Unhandled Rejection: Error: no such table: slides
+    at e.handleError (C:\Users\Рустам\Desktop\Доставка\DeliveryApp\app\node_modules\sql.js\dist\sql-wasm.js:90:192)
+    at e.tb (C:\Users\Рустам\Desktop\Доставка\DeliveryApp\app\node_modules\sql.js\dist\sql-wasm.js:88:454)
+    at DbAdapter._executeSqlite (C:\Users\Рустам\Desktop\Доставка\DeliveryApp\app\db.js:63:31)
+    at DbAdapter.execute (C:\Users\Рустам\Desktop\Доставка\DeliveryApp\app\db.js:56:19)
+    at C:\Users\Рустам\Desktop\Доставка\DeliveryApp\app\server.js:515:29
+[2026-05-17T09:52:21.928Z] GET /api/categories => 304
+[2026-05-17T09:52:21.932Z] GET /favicon.ico from ::1 origin=http://localhost:3000/ headers={"origin":"http://localhost:3000/","user-agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36","content-type":""}
+[2026-05-17T09:52:21.935Z] GET /favicon.ico => 304
+[2026-05-17T09:52:21.937Z] GET /api/menu from ::1 origin=http://localhost:3000/ headers={"origin":"http://localhost:3000/","user-agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36","content-type":""}
+[2026-05-17T09:52:21.941Z] GET /api/menu => 304
+[2026-05-17T09:52:21.950Z] GET /api/captcha from ::1 origin=http://localhost:3000/ headers={"origin":"http://localhost:3000/","user-agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36","content-type":""}
+[2026-05-17T09:52:21.953Z] GET /api/captcha => 200
+[2026-05-17T09:52:32.035Z] POST /api/orders from ::1 origin=http://localhost:3000 headers={"origin":"http://localhost:3000","user-agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36","content-type":"application/json"}
+[2026-05-17T09:52:32.038Z] Unhandled Rejection: Wrong API use : tried to bind a value of an unknown type (undefined).
+[2026-05-17T09:52:43.089Z] GET / from ::1 origin= headers={"origin":"","user-agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36","content-type":""}
+[2026-05-17T09:52:43.095Z] GET / => 304
+[2026-05-17T09:52:43.127Z] GET /css/style.css from ::1 origin=http://localhost:3000/ headers={"origin":"http://localhost:3000/","user-agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36","content-type":""}
+[2026-05-17T09:52:43.129Z] GET /css/style.css => 304
+[2026-05-17T09:52:43.154Z] GET /js/main.js from ::1 origin=http://localhost:3000/ headers={"origin":"http://localhost:3000/","user-agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36","content-type":""}
+[2026-05-17T09:52:43.155Z] GET /js/main.js => 304
+[2026-05-17T09:52:43.220Z] GET /api/slides from ::1 origin=http://localhost:3000/ headers={"origin":"http://localhost:3000/","user-agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36","content-type":""}
+[2026-05-17T09:52:43.221Z] GET /api/categories from ::1 origin=http://localhost:3000/ headers={"origin":"http://localhost:3000/","user-agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36","content-type":""}
+[2026-05-17T09:52:43.225Z] Unhandled Rejection: Error: no such table: slides
+    at e.handleError (C:\Users\Рустам\Desktop\Доставка\DeliveryApp\app\node_modules\sql.js\dist\sql-wasm.js:90:192)
+    at e.tb (C:\Users\Рустам\Desktop\Доставка\DeliveryApp\app\node_modules\sql.js\dist\sql-wasm.js:88:454)
+    at DbAdapter._executeSqlite (C:\Users\Рустам\Desktop\Доставка\DeliveryApp\app\db.js:67:31)
+    at DbAdapter.execute (C:\Users\Рустам\Desktop\Доставка\DeliveryApp\app\db.js:56:19)
+    at C:\Users\Рустам\Desktop\Доставка\DeliveryApp\app\server.js:515:29
+[2026-05-17T09:52:43.231Z] GET /api/categories => 304
+[2026-05-17T09:52:43.239Z] GET /favicon.ico from ::1 origin=http://localhost:3000/ headers={"origin":"http://localhost:3000/","user-agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36","content-type":""}
+[2026-05-17T09:52:43.242Z] GET /api/menu from ::1 origin=http://localhost:3000/ headers={"origin":"http://localhost:3000/","user-agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36","content-type":""}
+[2026-05-17T09:52:43.244Z] GET /favicon.ico => 304
+[2026-05-17T09:52:43.249Z] GET /api/menu => 304
+[2026-05-17T09:52:43.258Z] GET /api/captcha from ::1 origin=http://localhost:3000/ headers={"origin":"http://localhost:3000/","user-agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36","content-type":""}
+[2026-05-17T09:52:43.261Z] GET /api/captcha => 200
+[2026-05-17T09:52:49.878Z] POST /api/orders from ::1 origin=http://localhost:3000 headers={"origin":"http://localhost:3000","user-agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36","content-type":"application/json"}
+[2026-05-17T09:52:49.897Z] Unhandled Rejection: Error: NOT NULL constraint failed: order_items.order_id
+    at e.handleError (C:\Users\Рустам\Desktop\Доставка\DeliveryApp\app\node_modules\sql.js\dist\sql-wasm.js:90:192)
+    at c.step (C:\Users\Рустам\Desktop\Доставка\DeliveryApp\app\node_modules\sql.js\dist\sql-wasm.js:80:405)
+    at DbAdapter._executeSqlite (C:\Users\Рустам\Desktop\Доставка\DeliveryApp\app\db.js:78:14)
+    at DbAdapter.execute (C:\Users\Рустам\Desktop\Доставка\DeliveryApp\app\db.js:56:19)
+    at C:\Users\Рустам\Desktop\Доставка\DeliveryApp\app\server.js:643:16
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)

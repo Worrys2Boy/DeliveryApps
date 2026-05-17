@@ -1186,5 +1186,72 @@
         "price": "520.00"
       }
     ]
+  },
+  {
+    "id": 29,
+    "customer_name": "ыаыв",
+    "phone": "77777777777",
+    "city": "Бирск",
+    "city_order_number": 11,
+    "address": "",
+    "comment": "",
+    "total_price": 2410,
+    "delivery_type": "pickup",
+    "payment_method": "card",
+    "persons": 0,
+    "status": "new",
+    "created_at": "2026-05-17T15:05:41.794Z",
+    "items": [
+      {
+        "menu_item_id": 4,
+        "quantity": 1,
+        "price": "420.00"
+      },
+      {
+        "menu_item_id": 3,
+        "quantity": 1,
+        "price": 580
+      },
+      {
+        "menu_item_id": 2,
+        "quantity": 1,
+        "price": 520
+      },
+      {
+        "menu_item_id": 8,
+        "quantity": 1,
+        "price": "890.00"
+      }
+    ]
+  },
+  {
+    "id": 30,
+    "customer_name": "Антон",
+    "phone": "77777777777",
+    "city": "Уфа",
+    "city_order_number": 13,
+    "address": "",
+    "comment": "",
+    "original_total": 2320,
+    "total_price": 2088,
+    "promo_code": "test",
+    "promo_discount": 232,
+    "delivery_type": "pickup",
+    "payment_method": "cash",
+    "persons": 0,
+    "status": "new",
+    "created_at": "2026-05-17T20:27:11.025Z",
+    "items": [
+      {
+        "menu_item_id": 2,
+        "quantity": 1,
+        "price": "520.00"
+      },
+      {
+        "menu_item_id": 1,
+        "quantity": 4,
+        "price": "450.00"
+      }
+    ]
   }
 ]

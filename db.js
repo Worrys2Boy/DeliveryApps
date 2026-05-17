@@ -58,10 +58,14 @@ class DbAdapter {
   }
 
   _executeSqlite(sql, params = []) {
+    const normalizedParams = Array.isArray(params)
+      ? params.map(value => value === undefined ? null : value)
+      : [params === undefined ? null : params];
+
     try {
       if (sql.toLowerCase().trim().startsWith('select')) {
         const stmt = sqliteDb.prepare(sql);
-        stmt.bind(params);
+        stmt.bind(normalizedParams);
         const rows = [];
         while (stmt.step()) {
           rows.push(stmt.getAsObject());
@@ -70,14 +74,18 @@ class DbAdapter {
         return [rows, null];
       } else {
         const stmt = sqliteDb.prepare(sql);
-        stmt.bind(params);
+        stmt.bind(normalizedParams);
         stmt.step();
         stmt.free();
+        const lastRow = sqliteDb.exec('SELECT last_insert_rowid() AS id');
+        const insertId = Array.isArray(lastRow) && lastRow[0] && Array.isArray(lastRow[0].values) && lastRow[0].values[0]
+          ? lastRow[0].values[0][0]
+          : null;
         saveSqliteDb();
-        return [{ affectedRows: 1, lastID: null }, null];
+        return [{ affectedRows: 1, insertId, lastID: insertId }, null];
       }
     } catch (err) {
-      console.error('SQLite error:', err);
+      console.error('SQLite error:', err, 'SQL:', sql, 'params:', normalizedParams);
       throw err;
     }
   }
@@ -222,14 +230,27 @@ async function initMysqlDatabase() {
       address VARCHAR(500) NOT NULL,
       comment TEXT,
       total_price DECIMAL(10,2) NOT NULL,
-      payment_method VARCHAR(50) DEFAULT 'cash',
       delivery_type VARCHAR(50) DEFAULT 'delivery',
+      payment_method VARCHAR(50) DEFAULT 'cash',
       persons INT DEFAULT 0,
+      promo_id INT NULL,
+      promo_code VARCHAR(255),
+      promo_discount DECIMAL(10,2) DEFAULT 0,
       status ENUM('new','accepted','ready','cancelled','fake') DEFAULT 'new',
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
     )
   `);
+
+  try {
+    await db.execute('ALTER TABLE orders ADD COLUMN promo_id INT NULL');
+  } catch (e) {}
+  try {
+    await db.execute('ALTER TABLE orders ADD COLUMN promo_code VARCHAR(255)');
+  } catch (e) {}
+  try {
+    await db.execute('ALTER TABLE orders ADD COLUMN promo_discount DECIMAL(10,2) DEFAULT 0');
+  } catch (e) {}
 
   await db.execute(`
     CREATE TABLE IF NOT EXISTS order_items (
@@ -240,6 +261,37 @@ async function initMysqlDatabase() {
       price DECIMAL(10,2) NOT NULL,
       FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE,
       FOREIGN KEY (menu_item_id) REFERENCES menu_items(id) ON DELETE CASCADE
+    )
+  `);
+
+  await db.execute(`
+    CREATE TABLE IF NOT EXISTS promos (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      code VARCHAR(255) UNIQUE NOT NULL,
+      type VARCHAR(50) NOT NULL,
+      value DECIMAL(10,2) NOT NULL,
+      scope VARCHAR(50) NOT NULL,
+      items TEXT,
+      cities TEXT,
+      max_uses INT,
+      used_count INT DEFAULT 0,
+      one_per_user TINYINT DEFAULT 0,
+      expires_at DATETIME,
+      active TINYINT DEFAULT 1,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+
+  await db.execute(`
+    CREATE TABLE IF NOT EXISTS promo_usages (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      promo_id INT NOT NULL,
+      order_id INT NOT NULL,
+      user_id INT,
+      used_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (promo_id) REFERENCES promos(id) ON DELETE CASCADE,
+      FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
     )
   `);
 
@@ -310,6 +362,9 @@ async function initSqliteDatabase() {
       payment_method TEXT DEFAULT 'cash',
       delivery_type TEXT DEFAULT 'delivery',
       persons INTEGER DEFAULT 0,
+      promo_id INTEGER,
+      promo_code TEXT,
+      promo_discount REAL DEFAULT 0,
       status TEXT DEFAULT 'new' CHECK (status IN ('new','accepted','ready','cancelled','fake')),
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
@@ -325,6 +380,47 @@ async function initSqliteDatabase() {
       price REAL NOT NULL,
       FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE,
       FOREIGN KEY (menu_item_id) REFERENCES menu_items(id) ON DELETE CASCADE
+    )
+  `);
+
+  try {
+    await db.execute('ALTER TABLE orders ADD COLUMN promo_id INTEGER');
+  } catch (e) {}
+  try {
+    await db.execute('ALTER TABLE orders ADD COLUMN promo_code TEXT');
+  } catch (e) {}
+  try {
+    await db.execute('ALTER TABLE orders ADD COLUMN promo_discount REAL DEFAULT 0');
+  } catch (e) {}
+
+  await db.execute(`
+    CREATE TABLE IF NOT EXISTS promos (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      code TEXT UNIQUE NOT NULL,
+      type TEXT NOT NULL,
+      value REAL NOT NULL,
+      scope TEXT NOT NULL,
+      items TEXT,
+      cities TEXT,
+      max_uses INTEGER,
+      used_count INTEGER DEFAULT 0,
+      one_per_user INTEGER DEFAULT 0,
+      expires_at DATETIME,
+      active INTEGER DEFAULT 1,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+
+  await db.execute(`
+    CREATE TABLE IF NOT EXISTS promo_usages (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      promo_id INTEGER NOT NULL,
+      order_id INTEGER NOT NULL,
+      user_id INTEGER,
+      used_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (promo_id) REFERENCES promos(id) ON DELETE CASCADE,
+      FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
     )
   `);
 
@@ -357,4 +453,12 @@ async function seedMenuItems(db) {
   console.log('Меню и категории добавлены в базу');
 }
 
-module.exports = { getPool, initDatabase, getDbType };
+function getDbStatus() {
+  return {
+    type: dbType,
+    sqlitePath: dbType === 'sqlite3' ? dbPath : null,
+    mysqlConfig: dbType === 'mysql' ? DB_CONFIG : null
+  };
+}
+
+module.exports = { getPool, initDatabase, getDbType, getDbStatus };

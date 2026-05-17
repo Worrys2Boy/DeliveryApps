@@ -1,7 +1,11 @@
-const API = '';
+const API = window.location.origin && window.location.origin !== 'null' ? window.location.origin : '';
 let allDishes = [];
 let categories = [];
 let allSlides = [];
+let allClients = [];
+let allPromos = [];
+let promoEditId = null;
+let activeOwnerTab = 'menu';
 
 /* ===== Auth ===== */
 async function doLogin() {
@@ -43,6 +47,28 @@ async function init() {
   await loadCategories();
   await loadDishes();
   await loadSlides();
+  switchOwnerTab(activeOwnerTab);
+}
+
+function switchOwnerTab(tab) {
+  activeOwnerTab = tab;
+  document.querySelectorAll('.owner-tab').forEach(el => el.style.display = 'none');
+  const target = document.getElementById(`${tab}Tab`);
+  if (target) target.style.display = 'block';
+  document.querySelectorAll('#ownerNav button').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.tab === tab);
+  });
+
+  if (tab === 'slides') {
+    loadSlides();
+  } else if (tab === 'clients') {
+    loadClients();
+  } else if (tab === 'promos') {
+    resetPromoForm();
+    loadPromos();
+  } else if (tab === 'analytics') {
+    loadAnalytics();
+  }
 }
 
 async function loadCategories() {
@@ -64,6 +90,162 @@ async function loadDishes() {
     allDishes = await res.json();
     renderDishes();
   } catch (e) { console.error(e); }
+}
+
+async function loadClients() {
+  try {
+    const token = localStorage.getItem('owner_token');
+    const res = await fetch(`${API}/api/clients`, {
+      headers: { 'Authorization': 'Bearer ' + token }
+    });
+    if (!res.ok) {
+      console.error('Clients API Error:', res.status);
+      return;
+    }
+    const clients = await res.json();
+    const body = document.getElementById('clientsTableBody');
+    if (!body) return;
+    if (clients.length === 0) {
+      body.innerHTML = '<tr><td colspan="6" style="text-align:center;">Нет клиентов</td></tr>';
+      return;
+    }
+    body.innerHTML = clients.map(client => `
+      <tr>
+        <td>${client.id}</td>
+        <td>${client.email || '-'}</td>
+        <td>${client.phone || '-'}</td>
+        <td>${client.orders || 0}</td>
+        <td>${client.spent || 0} ₽</td>
+        <td>${client.last_order ? new Date(client.last_order).toLocaleString('ru-RU') : '-'}</td>
+      </tr>
+    `).join('');
+  } catch (e) { console.error('Clients fetch error:', e); }
+}
+
+async function loadPromos() {
+  try {
+    const token = localStorage.getItem('owner_token');
+    const res = await fetch(`${API}/api/promos`, {
+      headers: { 'Authorization': 'Bearer ' + token }
+    });
+    if (!res.ok) {
+      console.error('Promos API Error:', res.status);
+      return;
+    }
+    const promos = await res.json();
+    const body = document.getElementById('promosTableBody');
+    if (!body) return;
+    if (promos.length === 0) {
+      body.innerHTML = '<tr><td colspan="8" style="text-align:center;">Нет промокодов</td></tr>';
+      return;
+    }
+    body.innerHTML = promos.map(p => `
+      <tr>
+        <td>${p.code}</td>
+        <td>${p.type}</td>
+        <td>${p.value}</td>
+        <td>${(p.cities || []).join(', ') || '-'}</td>
+        <td>${(p.items || []).join(', ') || '-'}</td>
+        <td>${p.used_count || 0}/${p.max_uses || '∞'}</td>
+        <td>${p.active ? 'Да' : 'Нет'}</td>
+        <td>
+          <button class="btn-accept" onclick="editPromo(${p.id})">Ред.</button>
+          <button class="btn-delete" onclick="deletePromo(${p.id})">Удал.</button>
+        </td>
+      </tr>
+    `).join('');
+  } catch (e) { console.error('Promos fetch error:', e); }
+}
+
+function resetPromoForm() {
+  promoEditId = null;
+  document.getElementById('promoId').value = '';
+  document.getElementById('promoCode').value = '';
+  document.getElementById('promoType').value = 'percent';
+  document.getElementById('promoValue').value = '';
+  document.getElementById('promoScope').value = 'all';
+  document.getElementById('promoCities').value = '';
+  document.getElementById('promoItems').value = '';
+  document.getElementById('promoMaxUses').value = '';
+  document.getElementById('promoOnePerUser').checked = false;
+  document.getElementById('promoExpiresAt').value = '';
+  document.getElementById('promoActive').checked = true;
+}
+
+function editPromo(id) {
+  const token = localStorage.getItem('owner_token');
+  fetch(`${API}/api/promos`, {
+    headers: { 'Authorization': 'Bearer ' + token }
+  }).then(res => res.json()).then(promos => {
+    const promo = promos.find(p => p.id === id);
+    if (!promo) return;
+    promoEditId = id;
+    document.getElementById('promoId').value = id;
+    document.getElementById('promoCode').value = promo.code || '';
+    document.getElementById('promoType').value = promo.type || 'percent';
+    document.getElementById('promoValue').value = promo.value || '';
+    document.getElementById('promoScope').value = promo.scope || 'all';
+    document.getElementById('promoCities').value = (promo.cities || []).join(', ');
+    document.getElementById('promoItems').value = (promo.items || []).join(', ');
+    document.getElementById('promoMaxUses').value = promo.max_uses || '';
+    document.getElementById('promoOnePerUser').checked = !!promo.one_per_user;
+    document.getElementById('promoExpiresAt').value = promo.expires_at ? promo.expires_at.slice(0, 10) : '';
+    document.getElementById('promoActive').checked = !!promo.active;
+  }).catch(err => console.error('Promo load for edit failed', err));
+}
+
+async function savePromo() {
+  try {
+    const code = document.getElementById('promoCode').value.trim();
+    const type = document.getElementById('promoType').value;
+    const value = document.getElementById('promoValue').value;
+    const scope = document.getElementById('promoScope').value;
+    const cities = document.getElementById('promoCities').value.split(',').map(s => s.trim()).filter(Boolean);
+    const items = document.getElementById('promoItems').value.split(',').map(s => s.trim()).filter(Boolean);
+    const maxUses = document.getElementById('promoMaxUses').value;
+    const onePerUser = document.getElementById('promoOnePerUser').checked;
+    const expiresAt = document.getElementById('promoExpiresAt').value;
+    const active = document.getElementById('promoActive').checked ? 1 : 0;
+
+    if (!code || !type || !value) return alert('Заполните код, тип и значение');
+
+    const payload = { code, type, value, scope, cities, items, max_uses: maxUses || null, one_per_user: onePerUser, expires_at: expiresAt || null, active };
+    const token = localStorage.getItem('owner_token');
+    const url = promoEditId ? `${API}/api/promos/${promoEditId}` : `${API}/api/promos`;
+    const method = promoEditId ? 'PUT' : 'POST';
+
+    const res = await fetch(url, {
+      method,
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+      body: JSON.stringify(payload)
+    });
+    const result = await res.json();
+    if (!res.ok) {
+      return alert(result.error || 'Ошибка сохранения');
+    }
+    resetPromoForm();
+    loadPromos();
+    alert('Промокод сохранён');
+  } catch (e) {
+    console.error('Save promo error:', e);
+    alert('Ошибка сохранения промокода');
+  }
+}
+
+async function deletePromo(id) {
+  if (!confirm(`Удалить промокод #${id}?`)) return;
+  try {
+    const token = localStorage.getItem('owner_token');
+    const res = await fetch(`${API}/api/promos/${id}`, {
+      method: 'DELETE',
+      headers: { 'Authorization': 'Bearer ' + token }
+    });
+    if (!res.ok) throw new Error('Delete failed');
+    loadPromos();
+  } catch (e) {
+    console.error('Delete promo error:', e);
+    alert('Не удалось удалить промокод');
+  }
 }
 
 async function saveCategory() {
@@ -251,6 +433,24 @@ async function loadSlides() {
     allSlides = await res.json();
     renderSlides();
   } catch (e) { console.error(e); }
+}
+
+async function loadAnalytics() {
+  try {
+    const token = localStorage.getItem('owner_token');
+    const res = await fetch(`${API}/api/analytics`, {
+      headers: { 'Authorization': 'Bearer ' + token }
+    });
+    if (!res.ok) {
+      console.error('Analytics API Error:', res.status);
+      return;
+    }
+    const data = await res.json();
+    document.getElementById('topDishesWidget').innerHTML = `<h3>Топ блюд</h3>${(data.topDishes || []).map(d => `<div class="analytics-item"><strong>${d.name}</strong><span>${d.sold} шт · ${d.revenue} ₽</span></div>`).join('')}`;
+    document.getElementById('citySalesWidget').innerHTML = `<h3>По городам</h3>${(data.citySales || []).map(c => `<div class="analytics-item"><strong>${c.city}</strong><span>${c.orders} заказов · ${c.revenue} ₽</span></div>`).join('')}`;
+    document.getElementById('promoPerformanceWidget').innerHTML = `<h3>Промокоды</h3>${(data.promoPerformance || []).map(p => `<div class="analytics-item"><strong>${p.code}</strong><span>${p.usages} использований · ${p.used_count || 0}/${p.max_uses || '∞'}</span></div>`).join('')}`;
+    document.getElementById('topClientsWidget').innerHTML = `<h3>Топ клиентов</h3>${(data.topClients || []).map(c => `<div class="analytics-item"><strong>${c.email || c.phone}</strong><span>${c.orders} заказов · ${c.spent} ₽</span></div>`).join('')}`;
+  } catch (e) { console.error('Analytics fetch error:', e); }
 }
 
 function renderSlides() {

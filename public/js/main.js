@@ -6,7 +6,8 @@ let carouselIndex = 0;
 let currentUser = null;
 let modalCount = 0;
 let orderPersons = 0;
-const API = '';
+let currentPromo = null;
+const API = window.location.origin && window.location.origin !== 'null' ? window.location.origin : '';
 const AVAILABLE_CITIES = ['Бирск', 'Уфа', 'Орск'];
 
 /* ===== Cart Persistence ===== */
@@ -588,20 +589,54 @@ function updateOrderSummary() {
   const subtotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const delivery = 0;
   const personsFee = orderPersons * 50;
-  const total = subtotal + delivery + personsFee;
+  const promoDiscount = currentPromo?.discount || 0;
+  const total = Math.max(0, subtotal + delivery + personsFee - promoDiscount);
   const format = (value) => `${value} р.`;
   const subtotalEl = document.getElementById('orderSubtotal');
   const deliveryEl = document.getElementById('orderDelivery');
   const totalEl = document.getElementById('orderTotal');
+  const discountRow = document.getElementById('orderPromoDiscountRow');
+  const discountEl = document.getElementById('orderPromoDiscount');
   if (subtotalEl) subtotalEl.textContent = format(subtotal);
   if (deliveryEl) deliveryEl.textContent = format(delivery);
   if (totalEl) totalEl.textContent = format(total);
+  if (discountRow && discountEl) {
+    if (promoDiscount > 0) {
+      discountRow.style.display = 'flex';
+      discountEl.textContent = `- ${promoDiscount} р.`;
+    } else {
+      discountRow.style.display = 'none';
+    }
+  }
 }
 
-function applyPromo() {
+async function applyPromo() {
   const promo = document.getElementById('orderPromo')?.value.trim();
   if (!promo) return alert('Введите промокод');
-  alert(`Промокод «${promo}» применён`);
+  if (cart.length === 0) return alert('Добавьте товары в корзину');
+
+  const items = cart.map(c => ({ menu_item_id: c.id, quantity: c.quantity, price: c.price }));
+  const city = document.getElementById('orderCity')?.value || AVAILABLE_CITIES[0];
+
+  try {
+    const res = await fetch(`${API}/api/promos/validate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: promo, city, items, user_id: currentUser?.id || null })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      currentPromo = null;
+      updateOrderSummary();
+      return alert(data.error || 'Неверный промокод');
+    }
+    currentPromo = { code: promo, discount: data.discount || 0 };
+    updateOrderSummary();
+    alert(`Промокод применён, скидка ${currentPromo.discount} р.`);
+  } catch (e) {
+    console.error('Promo validation error:', e);
+    alert('Ошибка проверки промокода');
+  }
 }
 
 /* ===== Address Suggestions ===== */
@@ -986,6 +1021,7 @@ async function submitOrder() {
         payment_method: paymentMethod,
         comment,
         persons: orderPersons,
+        promo_code: promo || null,
         items: cart.map(c => ({ menu_item_id: c.id, quantity: c.quantity, price: c.price }))
       })
     });

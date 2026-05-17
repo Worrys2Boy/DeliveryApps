@@ -29,44 +29,129 @@
   </header>
 
   <div class="admin-container">
-    <div class="stats-grid" id="statsGrid"></div>
-
-    <div class="filter-bar">
-      <select id="statusFilter" onchange="loadOrders()">
-        <option value="">Все статусы</option>
-        <option value="new">Новый</option>
-        <option value="accepted">Принят</option>
-        <option value="ready">Готов</option>
-        <option value="cancelled">Отменен</option>
-        <option value="fake">Ложный</option>
-      </select>
-      <input type="date" id="dateFilter" onchange="loadOrders()" />
-      <button onclick="exportExcel()">📊 Excel</button>
-      <button onclick="exportJSON()" style="background:#6366f1">📄 JSON</button>
+    <div class="admin-nav" id="adminNav">
+      <button class="active" data-tab="orders" onclick="switchAdminTab('orders')">Заказы</button>
+      <button data-tab="clients" onclick="switchAdminTab('clients')">Клиенты</button>
+      <button data-tab="promos" onclick="switchAdminTab('promos')">Промокоды</button>
     </div>
 
-    <div class="orders-list-wrap">
-      <!--
+    <div class="stats-grid" id="statsGrid"></div>
+
+    <div id="ordersTab" class="admin-tab">
+      <div class="filter-bar">
+        <select id="statusFilter" onchange="loadOrders()">
+          <option value="">Все статусы</option>
+          <option value="new">Новый</option>
+          <option value="accepted">Принят</option>
+          <option value="ready">Готов</option>
+          <option value="cancelled">Отменен</option>
+          <option value="fake">Ложный</option>
+        </select>
+        <input type="date" id="dateFilter" onchange="loadOrders()" />
+        <button onclick="exportExcel()">📊 Excel</button>
+        <button onclick="exportJSON()" style="background:#6366f1">📄 JSON</button>
+      </div>
+
+      <div class="orders-list-wrap">
+        <div class="orders-list admin-orders-list" id="ordersList"></div>
+      </div>
+    </div>
+
+    <div id="clientsTab" class="admin-tab" style="display:none;">
+      <div class="section-header"><h2>Клиенты</h2></div>
       <div class="orders-table-wrap">
         <table>
           <thead>
             <tr>
               <th>ID</th>
-              <th>Дата</th>
-              <th>Клиент</th>
+              <th>Email</th>
               <th>Телефон</th>
-              <th>Адрес</th>
-              <th>Сумма</th>
-              <th>Статус</th>
-              <th>Позиции</th>
+              <th>Заказы</th>
+              <th>Потрачено</th>
+              <th>Последний заказ</th>
+            </tr>
+          </thead>
+          <tbody id="clientsTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="promosTab" class="admin-tab" style="display:none;">
+      <div class="section-header"><h2>Промокоды</h2></div>
+      <div class="promo-panel">
+        <form id="promoForm" onsubmit="event.preventDefault(); savePromo();">
+          <div class="promo-form-grid">
+            <input type="hidden" id="promoId" />
+            <div>
+              <label>Код</label>
+              <input type="text" id="promoCode" placeholder="SUMMER23" />
+            </div>
+            <div>
+              <label>Тип</label>
+              <select id="promoType">
+                <option value="percent">%</option>
+                <option value="fixed">Фикс</option>
+              </select>
+            </div>
+            <div>
+              <label>Значение</label>
+              <input type="number" id="promoValue" placeholder="100" min="0" />
+            </div>
+            <div>
+              <label>Сфера</label>
+              <select id="promoScope">
+                <option value="all">Все</option>
+                <option value="order">Заказ</option>
+              </select>
+            </div>
+            <div>
+              <label>Города</label>
+              <input type="text" id="promoCities" placeholder="Бирск, Уфа" />
+            </div>
+            <div>
+              <label>Товары</label>
+              <input type="text" id="promoItems" placeholder="1,2,3" />
+            </div>
+            <div>
+              <label>Макс. использ.</label>
+              <input type="number" id="promoMaxUses" min="0" placeholder="0" />
+            </div>
+            <div>
+              <label>Один на пользователя</label>
+              <input type="checkbox" id="promoOnePerUser" />
+            </div>
+            <div>
+              <label>Действителен до</label>
+              <input type="date" id="promoExpiresAt" />
+            </div>
+            <div>
+              <label>Активен</label>
+              <input type="checkbox" id="promoActive" checked />
+            </div>
+          </div>
+          <div class="promo-form-actions">
+            <button type="submit">Сохранить</button>
+            <button type="button" onclick="resetPromoForm()" class="btn-delete">Сбросить</button>
+          </div>
+        </form>
+      </div>
+      <div class="orders-table-wrap" style="margin-top:24px;">
+        <table>
+          <thead>
+            <tr>
+              <th>Код</th>
+              <th>Тип</th>
+              <th>Значение</th>
+              <th>Города</th>
+              <th>Товары</th>
+              <th>Использовано</th>
+              <th>Активен</th>
               <th>Действия</th>
             </tr>
           </thead>
-          <tbody id="ordersTable"></tbody>
+          <tbody id="promosTableBody"></tbody>
         </table>
       </div>
-      -->
-      <div class="orders-list admin-orders-list" id="ordersList"></div>
     </div>
   </div>
 
