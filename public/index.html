@@ -28,6 +28,11 @@
           <a href="tel:+79990000000" class="header-address__phone">+7 (999) 000-00-00</a>
         </div>
       </div>
+      <div class="header-search">
+        <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10.5 3a7.5 7.5 0 015.97 12.24l4.4 4.4-1.42 1.42-4.4-4.4A7.5 7.5 0 1110.5 3m0 2a5.5 5.5 0 100 11 5.5 5.5 0 000-11z"/></svg>
+        <input id="headerSearchInput" type="search" placeholder="Поиск блюд" aria-label="Поиск блюд" />
+        <button id="headerSearchClear" class="search-clear-btn" aria-label="Очистить поиск">×</button>
+      </div>
       <div class="header-links">
         <button id="authBtn" class="auth-btn" onclick="handleAuthClick()"><svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 -960 960 960" width="24px" fill="#000000"><path d="M367-527q-47-47-47-113t47-113q47-47 113-47t113 47q47 47 47 113t-47 113q-47 47-113 47t-113-47ZM160-160v-112q0-34 17.5-62.5T224-378q62-31 126-46.5T480-440q66 0 130 15.5T736-378q29 15 46.5 43.5T800-272v112H160Zm80-80h480v-32q0-11-5.5-20T700-306q-54-27-109-40.5T480-360q-56 0-111 13.5T260-306q-9 5-14.5 14t-5.5 20v32Zm296.5-343.5Q560-607 560-640t-23.5-56.5Q513-720 480-720t-56.5 23.5Q400-673 400-640t23.5 56.5Q447-560 480-560t56.5-23.5ZM480-640Zm0 400Z"/></svg> Войти</button>
         <button class="cart-btn" onclick="toggleCart()">
@@ -88,12 +93,27 @@
   </div>
   <div class="categories-wrapper">
     <div class="categories-container">
+      <button class="categories-search-btn" onclick="openSearchPopup()" aria-label="Поиск по блюдам">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10.5 3a7.5 7.5 0 015.97 12.24l4.4 4.4-1.42 1.42-4.4-4.4A7.5 7.5 0 1110.5 3m0 2a5.5 5.5 0 100 11 5.5 5.5 0 000-11z"/></svg>
+      </button>
       <button class="cat-arrow left" onclick="scrollCategories(-1)">&#8249;</button>
       <div class="categories" id="categoriesBar">
         <button class="cat-btn active" data-id="all">Все</button>
       </div>
       <button class="cat-arrow right" onclick="scrollCategories(1)">&#8250;</button>
     </div>
+   </div>
+   <div class="modal-overlay search-popup-overlay" id="searchPopup" onclick="closeSearchPopup()">
+     <div class="search-popup" onclick="event.stopPropagation()">
+       <button class="close-popup" onclick="closeSearchPopup()">×</button>
+       <div class="search-popup-header">
+         <div class="search-input-wrap">
+           <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10.5 3a7.5 7.5 0 015.97 12.24l4.4 4.4-1.42 1.42-4.4-4.4A7.5 7.5 0 1110.5 3m0 2a5.5 5.5 0 100 11 5.5 5.5 0 000-11z"/></svg>
+           <input id="searchPopupInput" type="search" placeholder="Найти блюдо" aria-label="Поиск блюда" />
+         </div>
+       </div>
+       <div class="search-results" id="searchResults"></div>
+     </div>
    </div>
   <div class="container" id="menu">
     <h2 class="section-title">Наше меню</h2>

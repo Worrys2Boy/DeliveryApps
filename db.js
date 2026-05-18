@@ -442,14 +442,14 @@ async function seedMenuItems(db) {
     ('Напитки', 5)
   `);
 
-  await db.execute(`INSERT INTO menu_items (category_id, name, description, price, image_url) VALUES
-    (1, 'Маргарита', 'Томатный соус, моцарелла, базилик', 450.00, 'https://avatars.mds.yandex.net/get-altay/4660612/2a0000017b07abc817890e3f5afef5127cc3/L_height'),
-    (1, 'Пепперони', 'Томатный соус, моцарелла, пепперони', 520.00, 'https://avatars.mds.yandex.net/i?id=8294ce7f1722a4afb3f4afb3e312d697fe3f2d23-5009205-images-thumbs&n=13'),
-    (1, '4 сыра', 'Моцарелла, пармезан, горгонзола, чеддер', 580.00, 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQKcopNLFiH1i4mb2NhNoED5pDI51ercKYGJA&s'),
-    (5, 'Coca-Cola 0.5л', 'Холодный газированный напиток', 120.00, 'https://avatars.mds.yandex.net/i?id=c40c13de6675ee475cafe76e4c4cd17bba7efa47-5285886-images-thumbs&n=13'),
-    (5, 'Зеленый чай', 'Японский зеленый чай, 0.5л', 100.00, 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTu5sZ95uj9hY5hhg67TISKRQlPrT-FU6XMRw&s')
-  `);
-
+ // await db.execute(`INSERT INTO menu_items (category_id, name, description, price, image_url) VALUES
+  //  (1, 'Маргарита', 'Томатный соус, моцарелла, базилик', 450.00, 'https://avatars.mds.yandex.net/get-altay/4660612/2a0000017b07abc817890e3f5afef5127cc3/L_height'),
+    //(1, 'Пепперони', 'Томатный соус, моцарелла, пепперони', 520.00, 'https://avatars.mds.yandex.net/i?id=8294ce7f1722a4afb3f4afb3e312d697fe3f2d23-5009205-images-thumbs&n=13'),
+    //(1, '4 сыра', 'Моцарелла, пармезан, горгонзола, чеддер', 580.00, 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQKcopNLFiH1i4mb2NhNoED5pDI51ercKYGJA&s'),
+    //(5, 'Coca-Cola 0.5л', 'Холодный газированный напиток', 120.00, 'https://avatars.mds.yandex.net/i?id=c40c13de6675ee475cafe76e4c4cd17bba7efa47-5285886-images-thumbs&n=13'),
+    //(5, 'Зеленый чай', 'Японский зеленый чай, 0.5л', 100.00, 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTu5sZ95uj9hY5hhg67TISKRQlPrT-FU6XMRw&s')
+  //`);
+  
   console.log('Меню и категории добавлены в базу');
 }
 

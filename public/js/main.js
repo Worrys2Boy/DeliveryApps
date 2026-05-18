@@ -9,6 +9,112 @@ let orderPersons = 0;
 let currentPromo = null;
 const API = window.location.origin && window.location.origin !== 'null' ? window.location.origin : '';
 const AVAILABLE_CITIES = ['Бирск', 'Уфа', 'Орск'];
+let currentSearchQuery = '';
+let activeCategory = 'all';
+
+function getSearchFilteredItems(items = menuItems) {
+  const query = currentSearchQuery.trim().toLowerCase();
+  if (!query) return items;
+  return items.filter(item => {
+    const text = `${item.name} ${item.description || ''}`.toLowerCase();
+    return text.includes(query);
+  });
+}
+
+function initSearch() {
+  const headerInput = document.getElementById('headerSearchInput');
+  const clearBtn = document.getElementById('headerSearchClear');
+  const popupInput = document.getElementById('searchPopupInput');
+  if (headerInput) {
+    headerInput.addEventListener('input', (e) => {
+      currentSearchQuery = e.target.value;
+      toggleSearchClear();
+      renderMenu(activeCategory);
+    });
+    headerInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') clearSearch();
+    });
+  }
+  if (popupInput) {
+    popupInput.addEventListener('input', updateSearchPopupResults);
+    popupInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeSearchPopup();
+    });
+  }
+  if (clearBtn) {
+    clearBtn.addEventListener('click', clearSearch);
+  }
+}
+
+function toggleSearchClear() {
+  const clearBtn = document.getElementById('headerSearchClear');
+  if (!clearBtn) return;
+  clearBtn.classList.toggle('visible', currentSearchQuery.trim().length > 0);
+}
+
+function clearSearch() {
+  currentSearchQuery = '';
+  const headerInput = document.getElementById('headerSearchInput');
+  const popupInput = document.getElementById('searchPopupInput');
+  if (headerInput) headerInput.value = '';
+  if (popupInput) popupInput.value = '';
+  toggleSearchClear();
+  renderMenu(activeCategory);
+  const results = document.getElementById('searchResults');
+  if (results) renderSearchPopupResults(getSearchFilteredItems());
+}
+
+function openSearchPopup() {
+  const popup = document.getElementById('searchPopup');
+  const popupInput = document.getElementById('searchPopupInput');
+  if (!popup) return;
+  if (popupInput) {
+    popupInput.value = currentSearchQuery;
+    setTimeout(() => popupInput.focus(), 100);
+  }
+  renderSearchPopupResults(getSearchFilteredItems());
+  popup.classList.add('open');
+  openModal();
+}
+
+function closeSearchPopup() {
+  const popup = document.getElementById('searchPopup');
+  if (!popup) return;
+  popup.classList.remove('open');
+  closeModal();
+}
+
+function updateSearchPopupResults(e) {
+  if (e && e.target) {
+    currentSearchQuery = e.target.value;
+  }
+  const headerInput = document.getElementById('headerSearchInput');
+  if (headerInput) headerInput.value = currentSearchQuery;
+  toggleSearchClear();
+  renderMenu(activeCategory);
+  renderSearchPopupResults(getSearchFilteredItems());
+}
+
+function renderSearchPopupResults(items) {
+  const results = document.getElementById('searchResults');
+  if (!results) return;
+  if (!items.length) {
+    results.innerHTML = '<div class="search-empty">Ничего не найдено</div>';
+    return;
+  }
+  results.innerHTML = items.map(item => {
+    const categoryName = categories.find(c => c.id == item.category_id)?.name || '';
+    return `
+      <div class="search-card" onclick="openProductPopup(${item.id})">
+        <img src="${item.image_url || 'https://via.placeholder.com/80?text=+'}" alt="${item.name}" />
+        <div class="search-card-info">
+          <h4>${item.name}</h4>
+          <span>${categoryName}</span>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
 
 /* ===== Cart Persistence ===== */
 function saveCart() {
@@ -126,6 +232,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   
   // Инициализация выбора города в header
   initHeaderCitySelect();
+  initSearch();
   updateCategoriesStickyOffset();
   updateCategoriesStickyState();
   window.addEventListener('resize', () => {
@@ -301,9 +408,11 @@ async function loadMenu() {
 
 /* ===== Render Menu ===== */
 function renderMenu(catId) {
+  activeCategory = catId || activeCategory;
   const grid = document.getElementById('menuGrid');
   grid.innerHTML = '';
-  const filtered = catId === 'all' ? menuItems : menuItems.filter(m => m.category_id == catId);
+  let filtered = catId === 'all' ? menuItems : menuItems.filter(m => m.category_id == catId);
+  filtered = getSearchFilteredItems(filtered);
   filtered.forEach((item, idx) => {
     const card = document.createElement('div');
     card.className = 'menu-card';
@@ -352,6 +461,7 @@ function renderMenu(catId) {
 }
 
 function filterCategory(catId, btn) {
+  activeCategory = catId;
   document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
   renderMenu(catId);
